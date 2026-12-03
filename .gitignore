@@ -1,0 +1,39 @@
+build/
+build-*/
+out/
+*.ppm
+*.cynkp
+.vs/
+.vscode/
+compile_commands.json
+CMakeUserPresets.json
+
+# Local documentation tooling and publication checks
+.publication/
+.CyDocBuild/node_modules/
+.CyDocBuild/internal/
+.CyDocBuild/.cache/
+
+# Internal development notes (keep local copies)
+AUDIT.md
+PROMPT_CyNNL.md
+RAPPORT_CyNNL_0.3.md
+AGENTS.md
+CLAUDE.md
+.agents/
+.codex/
+.claude/
+.aws/
+
+# Local credentials, logs and intermediate files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.tmp
+*.bak
+__pycache__/

@@ -1,0 +1,109 @@
+name: CyNKP CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      cynnl_ref:
+        description: Published CyNNL 0.3+ branch, tag or commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-headless:
+    name: CPU Headless (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, windows-2022 ]
+    steps:
+      - name: Checkout CyNKP
+        uses: actions/checkout@v4
+        with:
+          path: CyNKP
+
+      - name: Checkout CyNNL v0.3 sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/CyNNL
+          path: CyNNL
+          ref: ${{ inputs.cynnl_ref }}
+          token: ${{ secrets.CYNNL_READ_TOKEN || github.token }}
+
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Setup MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure (CPU-only, zero Vulkan)
+        working-directory: CyNKP
+        run: >
+          cmake -B build-cpu -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCYNNL_DIR=../CyNNL
+          -DCYNKP_ENABLE_VULKAN=OFF
+          -DCYNKP_BUILD_TESTS=ON
+          -DCYNKP_BUILD_BENCHMARKS=OFF
+
+      - name: Build cynkp_core, cynkp_train & cynkp-tests-cpu
+        working-directory: CyNKP
+        run: cmake --build build-cpu --parallel
+
+      - name: Run cynkp-tests-cpu
+        working-directory: CyNKP
+        run: ctest --test-dir build-cpu --output-on-failure
+
+  vulkan-lavapipe:
+    name: Vulkan 1.3 + Slang (Lavapipe)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout CyNKP
+        uses: actions/checkout@v4
+        with:
+          path: CyNKP
+
+      - name: Checkout CyNNL v0.3 sibling
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/CyNNL
+          path: CyNNL
+          ref: ${{ inputs.cynnl_ref }}
+          token: ${{ secrets.CYNNL_READ_TOKEN || github.token }}
+
+      - name: Install Vulkan Loader & Mesa Lavapipe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build mesa-vulkan-drivers libvulkan-dev vulkan-tools
+
+      - name: Select installed Lavapipe driver
+        run: |
+          lavapipe_icd="$(dpkg -L mesa-vulkan-drivers | awk '/\/lvp_icd(\.[^/]*)?\.json$/ { print; exit }')"
+          test -n "$lavapipe_icd"
+          test -f "$lavapipe_icd"
+          export VK_DRIVER_FILES="$lavapipe_icd"
+          printf 'VK_DRIVER_FILES=%s\n' "$VK_DRIVER_FILES" >> "$GITHUB_ENV"
+          vulkaninfo --summary
+
+      - name: Configure (Vulkan + Slang)
+        working-directory: CyNKP
+        run: >
+          cmake -B build-vk -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCYNNL_DIR=../CyNNL
+          -DCYNKP_ENABLE_VULKAN=ON
+          -DCYNKP_BUILD_TESTS=ON
+          -DCYNKP_BUILD_BENCHMARKS=OFF
+
+      - name: Build
+        working-directory: CyNKP
+        run: cmake --build build-vk --parallel
+
+      - name: Run tests (CPU + Vulkan Lavapipe)
+        working-directory: CyNKP
+        run: ctest --test-dir build-vk --output-on-failure

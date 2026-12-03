@@ -1,0 +1,1155 @@
+{
+  "schemaVersion": 1,
+  "name": "CyNKP — Cy Neural Kernel Prediction",
+  "version": "0.1.0",
+  "defaultLocale": "en",
+  "locales": [
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "fr",
+      "label": "Français"
+    }
+  ],
+  "aliases": {},
+  "pages": [
+    {
+      "id": "build",
+      "title": "Build and dependencies",
+      "description": "Build the CPU core or enable Vulkan and Slang.",
+      "section": "CyNKP",
+      "order": 1,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"requirements\">Requirements<a class=\"heading-anchor\" href=\"#/en/build/requirements\" aria-label=\"Link to Requirements\">#</a></h2><p>Use a C++20 compiler, CMake 3.23+ and Ninja. Place CyNNL 0.3 and CyNKP in sibling directories. The current CyNNL GitHub <code>main</code> is 0.2 and is incompatible with this snapshot. Use the local 0.3 checkout at revision <code>48208809c274b5b555663325e891bd58ecf72580</code> until it is published. A Windows build needs a Visual Studio developer environment. Windows and Linux CI configurations are included; support for another target must be validated in the integrating project.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token function\">git</span> clone https://github.com/MrMybal/CyNKP.git</span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token builtin class-name\">cd</span> CyNKP</span></code></pre></div><h2 id=\"cpu\">CPU build<a class=\"heading-anchor\" href=\"#/en/build/cpu\" aria-label=\"Link to CPU build\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-B</span> build/cpu-release <span class=\"token parameter variable\">-G</span> Ninja <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release <span class=\"token parameter variable\">-DCYNNL_DIR</span><span class=\"token operator\">=</span><span class=\"token punctuation\">..</span>/CyNNL <span class=\"token parameter variable\">-DCYNKP_ENABLE_VULKAN</span><span class=\"token operator\">=</span>OFF</span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build/cpu-release <span class=\"token parameter variable\">--parallel</span></span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\">ctest --test-dir build/cpu-release --output-on-failure</span></code></pre></div><p>The core has no Vulkan dependency. <code>cynkp-train --help</code> lists the training options. Under Windows, append <code>.exe</code> to executables when needed.</p>\n<h2 id=\"vulkan\">Vulkan build<a class=\"heading-anchor\" href=\"#/en/build/vulkan\" aria-label=\"Link to Vulkan build\">#</a></h2><p>Install a Vulkan 1.3-capable driver and a Slang compiler with the capabilities required by CyNNL and the chosen backend. The default build compiles cooperative-vector variants as well as portable fallback variants; an old Slang release may therefore fail even if your GPU does not support cooperative vectors.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"code-3-L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-B</span> build/vk-release <span class=\"token parameter variable\">-G</span> Ninja <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release <span class=\"token parameter variable\">-DCYNNL_DIR</span><span class=\"token operator\">=</span><span class=\"token punctuation\">..</span>/CyNNL <span class=\"token parameter variable\">-DCYNKP_ENABLE_VULKAN</span><span class=\"token operator\">=</span>ON</span><span class=\"code-line\" id=\"code-3-L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build/vk-release <span class=\"token parameter variable\">--parallel</span></span><span class=\"code-line\" id=\"code-3-L3\" data-line=\"3\">ctest --test-dir build/vk-release --output-on-failure</span></code></pre></div><h2 id=\"cmake\">CMake integration<a class=\"heading-anchor\" href=\"#/en/build/cmake\" aria-label=\"Link to CMake integration\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"code-4-L1\" data-line=\"1\"><span class=\"token keyword\">add_subdirectory</span><span class=\"token punctuation\">(</span>external/CyNKP<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"code-4-L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_engine <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">cynkp::core</span><span class=\"token punctuation\">)</span></span></code></pre></div><p>Set <code>CYNNL_DIR</code> to the CyNNL source tree, or use <code>CYNKP_USE_INSTALLED_CYNNL=ON</code> with <code>CMAKE_PREFIX_PATH</code> pointing to an installed CyNNL 0.3 package. Public targets are <code>cynkp::core</code>, <code>cynkp::vk</code> (GPU build) and <code>cynkp::train</code>. The Vulkan target is provided only when Vulkan is enabled.</p>\n<table>\n<thead>\n<tr>\n<th>Option</th>\n<th>Role</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>CYNKP_ENABLE_VULKAN</code></td>\n<td>Build Vulkan sessions and GPU training support.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_TESTS</code></td>\n<td>Build CPU tests and optional Vulkan tests; fetches doctest 2.4.11.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_BENCHMARKS</code></td>\n<td>Build <code>cynkp-bench</code> when Vulkan is enabled.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_TOOLS</code></td>\n<td>Build the <code>cynkp-train</code> CLI.</td>\n</tr>\n<tr>\n<td><code>CYNKP_PUBLIC_SLANG_DIR</code></td>\n<td>Public Slang module directory, normally <code>shaders/public</code>.</td>\n</tr>\n</tbody></table>\n<p>CyNNL provides shader compilation helpers, Vulkan headers and the volk loader. Retain the dependency licenses when distributing those components. Tests require doctest; it is not a runtime dependency of the core.</p>\n",
+      "text": "Requirements # Use a C++20 compiler, CMake 3.23+ and Ninja. Place CyNNL 0.3 and CyNKP in sibling directories. The current CyNNL GitHub main is 0.2 and is incompatible with this snapshot. Use the local 0.3 checkout at revision 48208809c274b5b555663325e891bd58ecf72580 until it is published. A Windows build needs a Visual Studio developer environment. Windows and Linux CI configurations are included; support for another target must be validated in the integrating project. sh Copy git clone https://github.com/MrMybal/CyNKP.git cd CyNKP CPU build # sh Copy cmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE = Release -DCYNNL_DIR = .. /CyNNL -DCYNKP_ENABLE_VULKAN = OFF cmake --build build/cpu-release --parallel ctest --test-dir build/cpu-release --output-on-failure The core has no Vulkan dependency. cynkp-train --help lists the training options. Under Windows, append .exe to executables when needed. Vulkan build # Install a Vulkan 1.3-capable driver and a Slang compiler with the capabilities required by CyNNL and the chosen backend. The default build compiles cooperative-vector variants as well as portable fallback variants; an old Slang release may therefore fail even if your GPU does not support cooperative vectors. sh Copy cmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE = Release -DCYNNL_DIR = .. /CyNNL -DCYNKP_ENABLE_VULKAN = ON cmake --build build/vk-release --parallel ctest --test-dir build/vk-release --output-on-failure CMake integration # cmake Copy add_subdirectory ( external/CyNKP ) target_link_libraries ( my_engine PRIVATE cynkp::core ) Set CYNNL_DIR to the CyNNL source tree, or use CYNKP_USE_INSTALLED_CYNNL=ON with CMAKE_PREFIX_PATH pointing to an installed CyNNL 0.3 package. Public targets are cynkp::core , cynkp::vk (GPU build) and cynkp::train . The Vulkan target is provided only when Vulkan is enabled. Option Role CYNKP_ENABLE_VULKAN Build Vulkan sessions and GPU training support. CYNKP_BUILD_TESTS Build CPU tests and optional Vulkan tests; fetches doctest 2.4.11. CYNKP_BUILD_BENCHMARKS Build cynkp-bench when Vulkan is enabled. CYNKP_BUILD_TOOLS Build the cynkp-train CLI. CYNKP_PUBLIC_SLANG_DIR Public Slang module directory, normally shaders/public . CyNNL provides shader compilation helpers, Vulkan headers and the volk loader. Retain the dependency licenses when distributing those components. Tests require doctest; it is not a runtime dependency of the core. git clone https://github.com/MrMybal/CyNKP.git cd CyNKP cmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=OFF cmake --build build/cpu-release --parallel ctest --test-dir build/cpu-release --output-on-failure cmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=ON cmake --build build/vk-release --parallel ctest --test-dir build/vk-release --output-on-failure add_subdirectory(external/CyNKP) target_link_libraries(my_engine PRIVATE cynkp::core)",
+      "headings": [
+        {
+          "id": "requirements",
+          "text": "Requirements",
+          "level": 2
+        },
+        {
+          "id": "cpu",
+          "text": "CPU build",
+          "level": 2
+        },
+        {
+          "id": "vulkan",
+          "text": "Vulkan build",
+          "level": 2
+        },
+        {
+          "id": "cmake",
+          "text": "CMake integration",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-3-L1",
+        "code-3-L2",
+        "code-3-L3",
+        "code-4-L1",
+        "code-4-L2"
+      ],
+      "searchSections": [
+        {
+          "anchor": "requirements",
+          "start": 15,
+          "end": 537
+        },
+        {
+          "anchor": "cpu",
+          "start": 550,
+          "end": 909
+        },
+        {
+          "anchor": "vulkan",
+          "start": 925,
+          "end": 1453
+        },
+        {
+          "anchor": "cmake",
+          "start": 1474,
+          "end": 2420
+        }
+      ],
+      "languages": [
+        "bash",
+        "cmake"
+      ],
+      "code": "git clone https://github.com/MrMybal/CyNKP.git\ncd CyNKP\ncmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=OFF\ncmake --build build/cpu-release --parallel\nctest --test-dir build/cpu-release --output-on-failure\ncmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=ON\ncmake --build build/vk-release --parallel\nctest --test-dir build/vk-release --output-on-failure\nadd_subdirectory(external/CyNKP)\ntarget_link_libraries(my_engine PRIVATE cynkp::core)",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "integration",
+      "title": "Frame integration and public API",
+      "description": "Create sessions, bind frame data and synchronize Vulkan work.",
+      "section": "CyNKP",
+      "order": 3,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"cpu-example\">Minimal CPU example<a class=\"heading-anchor\" href=\"#/en/integration/cpu-example\" aria-label=\"Link to Minimal CPU example\">#</a></h2><p>Link this program to <code>cynkp::core</code>. It generates two small raster frames and reconstructs them analytically without a model.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cynkp/core/session_cpu.hpp></span></span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cynkp/core/synthetic_scene.hpp></span></span></span><span class=\"code-line\" id=\"L3\" data-line=\"3\"> </span><span class=\"code-line\" id=\"L4\" data-line=\"4\"><span class=\"token keyword\">int</span> <span class=\"token function\">main</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span> <span class=\"token punctuation\">{</span></span><span class=\"code-line\" id=\"L5\" data-line=\"5\">    cynkp<span class=\"token double-colon punctuation\">::</span>SyntheticSceneConfig scene<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L6\" data-line=\"6\">    scene<span class=\"token punctuation\">.</span>inputWidth <span class=\"token operator\">=</span> scene<span class=\"token punctuation\">.</span>inputHeight <span class=\"token operator\">=</span> <span class=\"token number\">32</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L7\" data-line=\"7\">    scene<span class=\"token punctuation\">.</span>outputWidth <span class=\"token operator\">=</span> scene<span class=\"token punctuation\">.</span>outputHeight <span class=\"token operator\">=</span> <span class=\"token number\">64</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L8\" data-line=\"8\">    scene<span class=\"token punctuation\">.</span>numFrames <span class=\"token operator\">=</span> <span class=\"token number\">2</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L9\" data-line=\"9\">    <span class=\"token keyword\">auto</span> frames <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">generateSyntheticSequence</span><span class=\"token punctuation\">(</span>cynkp<span class=\"token double-colon punctuation\">::</span>Mode<span class=\"token double-colon punctuation\">::</span>UpscaleRaster<span class=\"token punctuation\">,</span> scene<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L10\" data-line=\"10\"> </span><span class=\"code-line\" id=\"L11\" data-line=\"11\">    cynkp<span class=\"token double-colon punctuation\">::</span>CpuSessionConfig config<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L12\" data-line=\"12\">    config<span class=\"token punctuation\">.</span>backend <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span>Backend<span class=\"token double-colon punctuation\">::</span>Analytical<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L13\" data-line=\"13\">    config<span class=\"token punctuation\">.</span>outputWidth <span class=\"token operator\">=</span> config<span class=\"token punctuation\">.</span>outputHeight <span class=\"token operator\">=</span> <span class=\"token number\">64</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L14\" data-line=\"14\">    <span class=\"token keyword\">auto</span> result <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">CpuNkpSession</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">create</span><span class=\"token punctuation\">(</span>config<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L15\" data-line=\"15\">    <span class=\"token keyword\">if</span> <span class=\"token punctuation\">(</span><span class=\"token operator\">!</span>result<span class=\"token punctuation\">.</span><span class=\"token function\">ok</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span> <span class=\"token keyword\">return</span> <span class=\"token number\">1</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L16\" data-line=\"16\"> </span><span class=\"code-line\" id=\"L17\" data-line=\"17\">    cynkp<span class=\"token double-colon punctuation\">::</span>FrameOutputs output<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L18\" data-line=\"18\">    <span class=\"token keyword\">for</span> <span class=\"token punctuation\">(</span><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span><span class=\"token operator\">&amp;</span> frame <span class=\"token operator\">:</span> frames<span class=\"token punctuation\">)</span> <span class=\"token punctuation\">{</span></span><span class=\"code-line\" id=\"L19\" data-line=\"19\">        <span class=\"token keyword\">if</span> <span class=\"token punctuation\">(</span><span class=\"token operator\">!</span>result<span class=\"token punctuation\">.</span><span class=\"token function\">value</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">.</span><span class=\"token function\">processFrame</span><span class=\"token punctuation\">(</span>frame<span class=\"token punctuation\">.</span><span class=\"token function\">asFrameInputs</span><span class=\"token punctuation\">(</span>frame<span class=\"token punctuation\">.</span>frameIndex <span class=\"token operator\">==</span> <span class=\"token number\">0</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">,</span> output<span class=\"token punctuation\">)</span><span class=\"token punctuation\">.</span><span class=\"token function\">ok</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"L20\" data-line=\"20\">            <span class=\"token keyword\">return</span> <span class=\"token number\">2</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L21\" data-line=\"21\">    <span class=\"token punctuation\">}</span></span><span class=\"code-line\" id=\"L22\" data-line=\"22\">    <span class=\"token keyword\">return</span> output<span class=\"token punctuation\">.</span>colorHdr<span class=\"token punctuation\">.</span><span class=\"token function\">size</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span> <span class=\"token operator\">==</span> <span class=\"token number\">64</span> <span class=\"token operator\">*</span> <span class=\"token number\">64</span> <span class=\"token operator\">?</span> <span class=\"token number\">0</span> <span class=\"token operator\">:</span> <span class=\"token number\">3</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L23\" data-line=\"23\"><span class=\"token punctuation\">}</span></span></code></pre></div><h2 id=\"frame-data\">Frame conventions<a class=\"heading-anchor\" href=\"#/en/integration/frame-data\" aria-label=\"Link to Frame conventions\">#</a></h2><p>Include <code>cynkp/core/types.hpp</code> and <code>cynkp/core/session_cpu.hpp</code>. <code>FrameInputs</code> borrows spans; keep their storage alive for the call. Supply at least input-width × input-height elements in required buffers. Color and normal/roughness are <code>Vec4</code>; depth is linear view-space <code>float</code>; motion is <code>Vec2</code> in UV units with <code>prevUV = curUV + motion</code>. Jitter is in input pixels, normally in [-0.5, 0.5).</p>\n<p>For denoising, diffuse/specular radiance is demodulated; specular <code>.w</code> stores hit distance. Albedo and emissive buffers use output resolution. Each is optional independently: absent diffuse albedo defaults to 1, absent specular albedo and emissive to 0. An absent reactive mask defaults to zero. <code>FrameOutputs</code> owns its output vectors.</p>\n<h2 id=\"sessions\">Sessions and models<a class=\"heading-anchor\" href=\"#/en/integration/sessions\" aria-label=\"Link to Sessions and models\">#</a></h2><p><code>CpuNkpSession::create(config, model)</code> returns <code>Result&lt;CpuNkpSession&gt;</code>. Check <code>.ok()</code> before <code>.value()</code>. <code>processFrame</code>, <code>setModel</code> and <code>setBackend</code> return <code>Status</code>; inspect its <code>message</code> on failure. A CPU neural session needs a model that outlives the session or its next model change. <code>resetHistory()</code> or <code>FrameInputs::resetHistory</code> clears stale accumulation after camera cuts.</p>\n<p>A session is not thread-safe. Use one session from one thread at a time; separate sessions may execute concurrently. A failed model/backend change leaves the CPU session unchanged.</p>\n<h2 id=\"vulkan-recording\">Vulkan recording<a class=\"heading-anchor\" href=\"#/en/integration/vulkan-recording\" aria-label=\"Link to Vulkan recording\">#</a></h2><p>Include <code>cynkp/vk/session_vk.hpp</code> and link <code>cynkp::vk</code>. <code>VkNkpSession::create</code> takes the host&#39;s <code>cynnl::vk::VkContext</code>, configuration and optional model/upload queue/pool. A neural model is copied to GPU buffers during upload. The host retains its Vulkan instance, device, queue and buffer ownership.</p>\n<p>Bind <code>VkFrameBindings</code> with non-owning CyNNL <code>BufferSlice</code>s. Set <code>VkFrameUniforms</code> to reflect the bindings. Make host input writes visible to compute reads before <code>recordFrame</code>; add the appropriate compute-write barrier before consuming outputs. Check its <code>Status</code>; do not submit an unusable command buffer after recording fails.</p>\n<p>If <code>maxFramesInFlight &gt; 0</code>, call <code>beginFrame(slot)</code> only after the previous use of that slot completes. Synchronize queue use and session access externally. <code>runFrameSync</code> provides a synchronous upload/execute/download helper. <code>activeBackend</code>, <code>isCoopVecOptimalLayoutActive</code> and <code>allocatedDeviceMemoryBytes</code> expose the selected path and resource usage. <code>decodeTimings</code> turns the session&#39;s 12 timestamp slots into per-pass milliseconds.</p>\n",
+      "text": "Minimal CPU example # Link this program to cynkp::core . It generates two small raster frames and reconstructs them analytically without a model. cpp Copy # include <cynkp/core/session_cpu.hpp> # include <cynkp/core/synthetic_scene.hpp> int main ( ) { cynkp :: SyntheticSceneConfig scene ; scene . inputWidth = scene . inputHeight = 32 ; scene . outputWidth = scene . outputHeight = 64 ; scene . numFrames = 2 ; auto frames = cynkp :: generateSyntheticSequence ( cynkp :: Mode :: UpscaleRaster , scene ) ; cynkp :: CpuSessionConfig config ; config . backend = cynkp :: Backend :: Analytical ; config . outputWidth = config . outputHeight = 64 ; auto result = cynkp :: CpuNkpSession :: create ( config ) ; if ( ! result . ok ( ) ) return 1 ; cynkp :: FrameOutputs output ; for ( const auto & frame : frames ) { if ( ! result . value ( ) . processFrame ( frame . asFrameInputs ( frame . frameIndex == 0 ) , output ) . ok ( ) ) return 2 ; } return output . colorHdr . size ( ) == 64 * 64 ? 0 : 3 ; } Frame conventions # Include cynkp/core/types.hpp and cynkp/core/session_cpu.hpp . FrameInputs borrows spans; keep their storage alive for the call. Supply at least input-width × input-height elements in required buffers. Color and normal/roughness are Vec4 ; depth is linear view-space float ; motion is Vec2 in UV units with prevUV = curUV + motion . Jitter is in input pixels, normally in [-0.5, 0.5). For denoising, diffuse/specular radiance is demodulated; specular .w stores hit distance. Albedo and emissive buffers use output resolution. Each is optional independently: absent diffuse albedo defaults to 1, absent specular albedo and emissive to 0. An absent reactive mask defaults to zero. FrameOutputs owns its output vectors. Sessions and models # CpuNkpSession::create(config, model) returns Result<CpuNkpSession> . Check .ok() before .value() . processFrame , setModel and setBackend return Status ; inspect its message on failure. A CPU neural session needs a model that outlives the session or its next model change. resetHistory() or FrameInputs::resetHistory clears stale accumulation after camera cuts. A session is not thread-safe. Use one session from one thread at a time; separate sessions may execute concurrently. A failed model/backend change leaves the CPU session unchanged. Vulkan recording # Include cynkp/vk/session_vk.hpp and link cynkp::vk . VkNkpSession::create takes the host's cynnl::vk::VkContext , configuration and optional model/upload queue/pool. A neural model is copied to GPU buffers during upload. The host retains its Vulkan instance, device, queue and buffer ownership. Bind VkFrameBindings with non-owning CyNNL BufferSlice s. Set VkFrameUniforms to reflect the bindings. Make host input writes visible to compute reads before recordFrame ; add the appropriate compute-write barrier before consuming outputs. Check its Status ; do not submit an unusable command buffer after recording fails. If maxFramesInFlight > 0 , call beginFrame(slot) only after the previous use of that slot completes. Synchronize queue use and session access externally. runFrameSync provides a synchronous upload/execute/download helper. activeBackend , isCoopVecOptimalLayoutActive and allocatedDeviceMemoryBytes expose the selected path and resource usage. decodeTimings turns the session's 12 timestamp slots into per-pass milliseconds. #include <cynkp/core/session_cpu.hpp> #include <cynkp/core/synthetic_scene.hpp> int main() { cynkp::SyntheticSceneConfig scene; scene.inputWidth = scene.inputHeight = 32; scene.outputWidth = scene.outputHeight = 64; scene.numFrames = 2; auto frames = cynkp::generateSyntheticSequence(cynkp::Mode::UpscaleRaster, scene); cynkp::CpuSessionConfig config; config.backend = cynkp::Backend::Analytical; config.outputWidth = config.outputHeight = 64; auto result = cynkp::CpuNkpSession::create(config); if (!result.ok()) return 1; cynkp::FrameOutputs output; for (const auto& frame : frames) { if (!result.value().processFrame(frame.asFrameInputs(frame.frameIndex == 0), output).ok()) return 2; } return output.colorHdr.size() == 64 * 64 ? 0 : 3; }",
+      "headings": [
+        {
+          "id": "cpu-example",
+          "text": "Minimal CPU example",
+          "level": 2
+        },
+        {
+          "id": "frame-data",
+          "text": "Frame conventions",
+          "level": 2
+        },
+        {
+          "id": "sessions",
+          "text": "Sessions and models",
+          "level": 2
+        },
+        {
+          "id": "vulkan-recording",
+          "text": "Vulkan recording",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "L7",
+        "L8",
+        "L9",
+        "L10",
+        "L11",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "L17",
+        "L18",
+        "L19",
+        "L20",
+        "L21",
+        "L22",
+        "L23"
+      ],
+      "searchSections": [
+        {
+          "anchor": "cpu-example",
+          "start": 22,
+          "end": 996
+        },
+        {
+          "anchor": "frame-data",
+          "start": 1017,
+          "end": 1732
+        },
+        {
+          "anchor": "sessions",
+          "start": 1755,
+          "end": 2297
+        },
+        {
+          "anchor": "vulkan-recording",
+          "start": 2317,
+          "end": 3358
+        }
+      ],
+      "languages": [
+        "cpp"
+      ],
+      "code": "#include <cynkp/core/session_cpu.hpp>\n#include <cynkp/core/synthetic_scene.hpp>\n\nint main() {\n    cynkp::SyntheticSceneConfig scene;\n    scene.inputWidth = scene.inputHeight = 32;\n    scene.outputWidth = scene.outputHeight = 64;\n    scene.numFrames = 2;\n    auto frames = cynkp::generateSyntheticSequence(cynkp::Mode::UpscaleRaster, scene);\n\n    cynkp::CpuSessionConfig config;\n    config.backend = cynkp::Backend::Analytical;\n    config.outputWidth = config.outputHeight = 64;\n    auto result = cynkp::CpuNkpSession::create(config);\n    if (!result.ok()) return 1;\n\n    cynkp::FrameOutputs output;\n    for (const auto& frame : frames) {\n        if (!result.value().processFrame(frame.asFrameInputs(frame.frameIndex == 0), output).ok())\n            return 2;\n    }\n    return output.colorHdr.size() == 64 * 64 ? 0 : 3;\n}",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "models",
+      "title": "Model files",
+      "description": "Save, load and validate version 1 .cynkp bundles.",
+      "section": "CyNKP",
+      "order": 5,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"load-save\">Load and save<a class=\"heading-anchor\" href=\"#/en/models/load-save\" aria-label=\"Link to Load and save\">#</a></h2><p>Include <code>cynkp/core/serializer.hpp</code> and link <code>cynkp::core</code>. <code>loadModelFromFile(path)</code> returns <code>Result&lt;NkpModel&gt;</code>. <code>saveModelToFile(model, path)</code> returns <code>Status</code>. In-memory alternatives are <code>serializeModel(model)</code> and <code>deserializeModel(bytes)</code>. Check status before using a result. A CPU session borrows <code>NkpModel</code>; a Vulkan session copies the networks on upload.</p>\n<h2 id=\"format\">Container layout<a class=\"heading-anchor\" href=\"#/en/models/format\" aria-label=\"Link to Container layout\">#</a></h2><p>Format version 1 has a 64-byte header (<code>CynkpFileHeader</code>) with magic <code>CYNKP\\0\\r\\n</code>, mode, preset, flags, dimensions (32 inputs / 12 outputs), section count, total size and IEEE CRC32 checks. Section table records (<code>CynkpSectionEntry</code>) are 32 bytes; payloads are aligned to 64 bytes and carry their own CRC32.</p>\n<table>\n<thead>\n<tr>\n<th>Tag</th>\n<th>Payload</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>META</code></td>\n<td>Feature schema, training steps, clamp/sharpen bounds and validation PSNR/SSIM.</td>\n</tr>\n<tr>\n<td><code>NNDF</code></td>\n<td>Primary/upscaling or diffuse network as embedded <code>.cynnl</code> bytes.</td>\n</tr>\n<tr>\n<td><code>NNSP</code></td>\n<td>Specular network for denoising/joint layouts.</td>\n</tr>\n</tbody></table>\n<h2 id=\"validation\">Validation and compatibility<a class=\"heading-anchor\" href=\"#/en/models/validation\" aria-label=\"Link to Validation and compatibility\">#</a></h2><p><code>validateModelForMode(model, mode)</code> checks channel layout and each embedded network. The loader rejects invalid/duplicate/missing sections, out-of-bounds or unaligned payloads, CRC mismatch, unknown flags/schema, incompatible network dimensions/encoding and nonfinite or inconsistent hyperparameters. A file from another feature schema should be retrained or converted by an explicitly compatible producer; renaming its extension is insufficient.</p>\n<p><code>saveModelToFile</code> writes a temporary sibling before renaming it over the destination, to avoid replacing an existing model with a truncated write. Neural sessions need an appropriate model; analytical sessions need none. Models created with <code>NkpModel::createUntrained</code> have not learned useful filter controls.</p>\n",
+      "text": "Load and save # Include cynkp/core/serializer.hpp and link cynkp::core . loadModelFromFile(path) returns Result<NkpModel> . saveModelToFile(model, path) returns Status . In-memory alternatives are serializeModel(model) and deserializeModel(bytes) . Check status before using a result. A CPU session borrows NkpModel ; a Vulkan session copies the networks on upload. Container layout # Format version 1 has a 64-byte header ( CynkpFileHeader ) with magic CYNKP\\0\\r\\n , mode, preset, flags, dimensions (32 inputs / 12 outputs), section count, total size and IEEE CRC32 checks. Section table records ( CynkpSectionEntry ) are 32 bytes; payloads are aligned to 64 bytes and carry their own CRC32. Tag Payload META Feature schema, training steps, clamp/sharpen bounds and validation PSNR/SSIM. NNDF Primary/upscaling or diffuse network as embedded .cynnl bytes. NNSP Specular network for denoising/joint layouts. Validation and compatibility # validateModelForMode(model, mode) checks channel layout and each embedded network. The loader rejects invalid/duplicate/missing sections, out-of-bounds or unaligned payloads, CRC mismatch, unknown flags/schema, incompatible network dimensions/encoding and nonfinite or inconsistent hyperparameters. A file from another feature schema should be retrained or converted by an explicitly compatible producer; renaming its extension is insufficient. saveModelToFile writes a temporary sibling before renaming it over the destination, to avoid replacing an existing model with a truncated write. Neural sessions need an appropriate model; analytical sessions need none. Models created with NkpModel::createUntrained have not learned useful filter controls.",
+      "headings": [
+        {
+          "id": "load-save",
+          "text": "Load and save",
+          "level": 2
+        },
+        {
+          "id": "format",
+          "text": "Container layout",
+          "level": 2
+        },
+        {
+          "id": "validation",
+          "text": "Validation and compatibility",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "load-save",
+          "start": 16,
+          "end": 365
+        },
+        {
+          "anchor": "format",
+          "start": 385,
+          "end": 907
+        },
+        {
+          "anchor": "validation",
+          "start": 939,
+          "end": 1689
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "modes",
+      "title": "Modes and pipeline",
+      "description": "Select buffers and filtering rules for the three modes.",
+      "section": "CyNKP",
+      "order": 2,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"choose-mode\">Choose a mode<a class=\"heading-anchor\" href=\"#/en/modes/choose-mode\" aria-label=\"Link to Choose a mode\">#</a></h2><table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Inputs at input resolution</th>\n<th>Output-resolution inputs</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>UpscaleRaster</code></td>\n<td>Jittered HDR color, linear depth, world normal/roughness, UV motion vectors; optional reactive mask.</td>\n<td>None.</td>\n</tr>\n<tr>\n<td><code>DenoiseNative</code></td>\n<td>Demodulated diffuse and specular, specular hit distance in <code>.w</code>, depth, normal/roughness, motion.</td>\n<td>Optional diffuse/specular albedo and emissive; input and output dimensions match.</td>\n</tr>\n<tr>\n<td><code>JointDenoiseUpscale</code></td>\n<td>Same noisy channels as native denoising, at lower resolution.</td>\n<td>Optional full-resolution diffuse/specular albedo and emissive.</td>\n</tr>\n</tbody></table>\n<h2 id=\"pipeline\">Reconstruction<a class=\"heading-anchor\" href=\"#/en/modes/pipeline\" aria-label=\"Link to Reconstruction\">#</a></h2><p>The common loop uses Halton(2,3) jitter, closest-depth 3×3 motion dilation, a three-level 1×/2×/4× feature pyramid and five-tap Catmull-Rom history reprojection in Karis-tonemapped YCoCg space. Depth and normal disagreement reject disoccluded history. The KPN predicts spatial weights, temporal blending and adaptive clamp controls on the output grid.</p>\n<p>Upscaling adds adaptive anti-ringing sharpening. Denoising and joint reconstruction use separate diffuse/specular networks, then optional edge-stopping A-Trous steps 1, 2 and 4 and albedo/emissive remodulation. The joint mode accumulates directly on the target grid, avoiding two consecutive temporal loops.</p>\n<p>Diffuse reprojection follows surface motion. With camera matrices, specular reprojection can use virtual hit-distance motion. This correction is disabled for sky depth at or beyond <code>0.9 × farZ</code>. Without camera matrices, it is not enabled.</p>\n<h2 id=\"backends\">Backends<a class=\"heading-anchor\" href=\"#/en/modes/backends\" aria-label=\"Link to Backends\">#</a></h2><p><code>Backend::Analytical</code> uses no model. CPU neural evaluation uses <code>NeuralCpu</code>. Vulkan options are <code>NeuralGpuAuto</code>, <code>NeuralGpuFp16</code>, <code>NeuralGpuDp4a</code>, <code>NeuralGpuCoopMat</code> and <code>NeuralGpuCoopVec</code>; capabilities depend on the device and CyNNL. Auto selects supported paths; selecting an unsupported explicit backend can return an error.</p>\n<p>All neural profiles use 32 inputs and 12 output logits. Keep model mode and channel layout consistent with the session; see <a href=\"#/en/models/validation\">models</a>.</p>\n",
+      "text": "Choose a mode # Mode Inputs at input resolution Output-resolution inputs UpscaleRaster Jittered HDR color, linear depth, world normal/roughness, UV motion vectors; optional reactive mask. None. DenoiseNative Demodulated diffuse and specular, specular hit distance in .w , depth, normal/roughness, motion. Optional diffuse/specular albedo and emissive; input and output dimensions match. JointDenoiseUpscale Same noisy channels as native denoising, at lower resolution. Optional full-resolution diffuse/specular albedo and emissive. Reconstruction # The common loop uses Halton(2,3) jitter, closest-depth 3×3 motion dilation, a three-level 1×/2×/4× feature pyramid and five-tap Catmull-Rom history reprojection in Karis-tonemapped YCoCg space. Depth and normal disagreement reject disoccluded history. The KPN predicts spatial weights, temporal blending and adaptive clamp controls on the output grid. Upscaling adds adaptive anti-ringing sharpening. Denoising and joint reconstruction use separate diffuse/specular networks, then optional edge-stopping A-Trous steps 1, 2 and 4 and albedo/emissive remodulation. The joint mode accumulates directly on the target grid, avoiding two consecutive temporal loops. Diffuse reprojection follows surface motion. With camera matrices, specular reprojection can use virtual hit-distance motion. This correction is disabled for sky depth at or beyond 0.9 × farZ . Without camera matrices, it is not enabled. Backends # Backend::Analytical uses no model. CPU neural evaluation uses NeuralCpu . Vulkan options are NeuralGpuAuto , NeuralGpuFp16 , NeuralGpuDp4a , NeuralGpuCoopMat and NeuralGpuCoopVec ; capabilities depend on the device and CyNNL. Auto selects supported paths; selecting an unsupported explicit backend can return an error. All neural profiles use 32 inputs and 12 output logits. Keep model mode and channel layout consistent with the session; see models .",
+      "headings": [
+        {
+          "id": "choose-mode",
+          "text": "Choose a mode",
+          "level": 2
+        },
+        {
+          "id": "pipeline",
+          "text": "Reconstruction",
+          "level": 2
+        },
+        {
+          "id": "backends",
+          "text": "Backends",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "choose-mode",
+          "start": 16,
+          "end": 531
+        },
+        {
+          "anchor": "pipeline",
+          "start": 549,
+          "end": 1446
+        },
+        {
+          "anchor": "backends",
+          "start": 1458,
+          "end": 1909
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/en/models/validation"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "overview",
+      "title": "CyNKP",
+      "description": "Choose a reconstruction mode and integrate CyNKP into a renderer.",
+      "section": "CyNKP",
+      "order": 0,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"getting-started\">Start here<a class=\"heading-anchor\" href=\"#/en/overview/getting-started\" aria-label=\"Link to Start here\">#</a></h2><p>CyNKP 0.1.0 is a C++20 reconstruction library built on CyNNL 0.3. It combines temporal reprojection with predicted filter controls for raster upscaling, path-tracing denoising and their joint execution. It provides a CPU reference, optional Vulkan 1.3 compute sessions and a C++ training tool.</p>\n<ol>\n<li><a href=\"#/en/build/cpu\">Build the CPU configuration</a> to work without a GPU dependency.</li>\n<li><a href=\"#/en/modes/choose-mode\">Choose a mode</a> that matches the renderer&#39;s input buffers.</li>\n<li><a href=\"#/en/integration/cpu-example\">Run the CPU example</a>, then bind your renderer&#39;s data.</li>\n<li><a href=\"#/en/training/cli\">Train and save a model</a>, or start with the analytical backend.</li>\n</ol>\n<h2 id=\"controls\">Filter controls<a class=\"heading-anchor\" href=\"#/en/overview/controls\" aria-label=\"Link to Filter controls\">#</a></h2><p>A 32-feature MLP produces 12 logits: nine 3×3 softmax weights, a sigmoid temporal factor, an adaptive smooth YCoCg variance-clamp width in [0.5, 3.5], and sharpening in [0, 0.5] for upscaling or a wide/A-Trous strength for denoising. Tiny uses two hidden layers of 16 units, Balanced two of 32 and Ultra three of 64, with LeakyReLU hidden activation.</p>\n<p>Only the normalized spatial blend has the basic convex-combination property. Temporal history, nonlinear transforms and sharpening mean this is not a global energy-conservation or color-bound guarantee. The Karis transform caps luminance near 2000.</p>\n<h2 id=\"topics\">Navigation<a class=\"heading-anchor\" href=\"#/en/overview/topics\" aria-label=\"Link to Navigation\">#</a></h2><ul>\n<li><a href=\"#/en/build\">Build and dependencies</a></li>\n<li><a href=\"#/en/modes\">Modes and reconstruction pipeline</a></li>\n<li><a href=\"#/en/integration\">Public API and frame integration</a></li>\n<li><a href=\"#/en/training\">Training</a></li>\n<li><a href=\"#/en/models\">Model files</a></li>\n<li><a href=\"#/en/performance\">Performance measurements</a></li>\n<li><a href=\"#/en/troubleshooting\">Troubleshooting</a></li>\n</ul>\n<p>CyNKP is MIT licensed. The generated reader uses CyDoc 0.2.0; its license does not replace CyNKP&#39;s license. This is a source distribution without prebuilt binaries or pretrained model downloads.</p>\n",
+      "text": "Start here # CyNKP 0.1.0 is a C++20 reconstruction library built on CyNNL 0.3. It combines temporal reprojection with predicted filter controls for raster upscaling, path-tracing denoising and their joint execution. It provides a CPU reference, optional Vulkan 1.3 compute sessions and a C++ training tool. Build the CPU configuration to work without a GPU dependency. Choose a mode that matches the renderer's input buffers. Run the CPU example , then bind your renderer's data. Train and save a model , or start with the analytical backend. Filter controls # A 32-feature MLP produces 12 logits: nine 3×3 softmax weights, a sigmoid temporal factor, an adaptive smooth YCoCg variance-clamp width in [0.5, 3.5], and sharpening in [0, 0.5] for upscaling or a wide/A-Trous strength for denoising. Tiny uses two hidden layers of 16 units, Balanced two of 32 and Ultra three of 64, with LeakyReLU hidden activation. Only the normalized spatial blend has the basic convex-combination property. Temporal history, nonlinear transforms and sharpening mean this is not a global energy-conservation or color-bound guarantee. The Karis transform caps luminance near 2000. Navigation # Build and dependencies Modes and reconstruction pipeline Public API and frame integration Training Model files Performance measurements Troubleshooting CyNKP is MIT licensed. The generated reader uses CyDoc 0.2.0; its license does not replace CyNKP's license. This is a source distribution without prebuilt binaries or pretrained model downloads.",
+      "headings": [
+        {
+          "id": "getting-started",
+          "text": "Start here",
+          "level": 2
+        },
+        {
+          "id": "controls",
+          "text": "Filter controls",
+          "level": 2
+        },
+        {
+          "id": "topics",
+          "text": "Navigation",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "getting-started",
+          "start": 13,
+          "end": 542
+        },
+        {
+          "anchor": "controls",
+          "start": 561,
+          "end": 1160
+        },
+        {
+          "anchor": "topics",
+          "start": 1174,
+          "end": 1520
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/en/build/cpu",
+        "#/en/modes/choose-mode",
+        "#/en/integration/cpu-example",
+        "#/en/training/cli",
+        "#/en/build",
+        "#/en/modes",
+        "#/en/integration",
+        "#/en/training",
+        "#/en/models",
+        "#/en/performance",
+        "#/en/troubleshooting"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "performance",
+      "title": "Performance measurements",
+      "description": "Interpret the original measurements and run the benchmark.",
+      "section": "CyNKP",
+      "order": 6,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"scope\">Measurement scope<a class=\"heading-anchor\" href=\"#/en/performance/scope\" aria-label=\"Link to Measurement scope\">#</a></h2><p>The tables retain the measurements from the original project README. They have not been remeasured for this documentation update. Timings are device/driver/clock dependent; quality uses the supplied synthetic scene, not production-engine footage.</p>\n<h2 id=\"parity\">Numerical differences<a class=\"heading-anchor\" href=\"#/en/performance/parity\" aria-label=\"Link to Numerical differences\">#</a></h2><p>Mean CPU/GPU output differences on the original RTX 3090 and AMD integrated GPU runs:</p>\n<table>\n<thead>\n<tr>\n<th>Test</th>\n<th>NVIDIA RTX 3090 (<code>meanDiff</code>)</th>\n<th>AMD Radeon iGPU (<code>meanDiff</code>)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Analytical Mode 1 (Upscale)</td>\n<td><code>2.09e-8</code></td>\n<td><code>2.15e-8</code></td>\n</tr>\n<tr>\n<td>Analytical Mode 2 (Denoise + Hit-Dist MV + A-Trous)</td>\n<td><code>8.06e-8</code></td>\n<td><code>5.60e-8</code></td>\n</tr>\n<tr>\n<td>Neural KPN <code>gpu-fp16</code> (inline zero-copy)</td>\n<td><code>4.82e-6</code></td>\n<td><code>4.82e-6</code></td>\n</tr>\n<tr>\n<td>Neural KPN <code>gpu-dp4a</code> (inline INT8)</td>\n<td><code>2.63e-6</code></td>\n<td><code>2.72e-6</code></td>\n</tr>\n<tr>\n<td>Neural KPN <code>gpu-coopmat</code> (CyNNL CoopMat)</td>\n<td><code>7.90e-6</code></td>\n<td><code>2.93e-5</code></td>\n</tr>\n<tr>\n<td>Neural KPN <code>gpu-coopvec</code> (inline Optimal Layout)</td>\n<td><code>7.90e-6</code></td>\n<td><em>(unsupported)</em></td>\n</tr>\n<tr>\n<td>KPN loss gradients, 1 frame (pred / grad max diff, Mode 1 / Modes 2-3)</td>\n<td><code>1.19e-7</code> / <code>4.14e-6</code> / <code>2.49e-6</code></td>\n<td><em>(not re-measured with CyNNL 0.3)</em></td>\n</tr>\n<tr>\n<td>KPN loss gradients, 3 frames incl. reprojected temporal term (grad max diff, Mode 1 / Modes 2-3)</td>\n<td><code>6.00e-6</code> / <code>1.07e-6</code>, identical CPU/GPU loss</td>\n<td><em>(not re-measured)</em></td>\n</tr>\n</tbody></table>\n<p>The gradient rows distinguish single-frame and reprojected temporal losses. Entries marked unsupported or not remeasured should not be read as a validated feature on that device.</p>\n<h2 id=\"quality\">Held-out quality<a class=\"heading-anchor\" href=\"#/en/performance/quality\" aria-label=\"Link to Held-out quality\">#</a></h2><p>The GPU quality run uses 10 training frames, 14 epochs, Balanced models and RTX 3090. Validation changes the noise seed and advances the animation beyond training. Each quality cell gives PSNR / SSIM and, where reported, disocclusion error.</p>\n<table>\n<thead>\n<tr>\n<th>Mode &amp; Resolution</th>\n<th>Raw / Bilinear Baseline</th>\n<th>Analytical Fallback</th>\n<th><strong>CyNKP Neural (Balanced)</strong></th>\n<th>Gain vs Analytical</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><strong>Mode 1</strong> <code>UpscaleRaster</code> (128→256)</td>\n<td>25.89 dB / SSIM 0.802 / Disocc 0.0347</td>\n<td>28.44 dB / SSIM 0.857 / Disocc 0.0417</td>\n<td><strong>28.89 dB / SSIM 0.896 / Disocc 0.0363</strong></td>\n<td><strong>+0.45 dB</strong>, +0.039 SSIM, <strong>-13% disocc error</strong></td>\n</tr>\n<tr>\n<td><strong>Mode 2</strong> <code>DenoiseNative</code> (128² 1 SPP)</td>\n<td>17.03 dB / SSIM 0.378</td>\n<td>22.25 dB / SSIM 0.799</td>\n<td><strong>24.61 dB / SSIM 0.841</strong></td>\n<td><strong>+2.36 dB</strong>, +0.042 SSIM</td>\n</tr>\n<tr>\n<td><strong>Mode 3</strong> <code>JointDenoiseUpscale</code> (128→256 1 SPP)</td>\n<td>18.24 dB / SSIM 0.384</td>\n<td>22.17 dB / SSIM 0.749</td>\n<td><strong>24.64 dB / SSIM 0.788</strong></td>\n<td><strong>+2.48 dB</strong>, +0.039 SSIM</td>\n</tr>\n</tbody></table>\n<p>Mode 1&#39;s held-out gain is +0.45 dB, below the earlier +0.67 dB on training frames. The small CPU Tiny Mode 1 run (32×32 input, 8 frames, 14 epochs) is 0.35 dB below analytical in held-out PSNR but +0.14 in SSIM; CPU Mode 2 is +1.8 dB. Former 256→512 training-frame results are not reproduced here.</p>\n<h2 id=\"constant\">Constant-buffer timings<a class=\"heading-anchor\" href=\"#/en/performance/constant\" aria-label=\"Link to Constant-buffer timings\">#</a></h2><p>RTX 3090 Vulkan timestamp queries, milliseconds per frame, using constant <code>vkCmdFillBuffer</code> inputs. These are not end-to-end rendering costs.</p>\n<table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Resolution</th>\n<th>Preset</th>\n<th>Backend</th>\n<th align=\"right\">DilMV</th>\n<th align=\"right\">Pyr</th>\n<th align=\"right\">Repr</th>\n<th align=\"right\"><strong>KPN</strong></th>\n<th align=\"right\">A-Trous</th>\n<th align=\"right\">Remod</th>\n<th align=\"right\"><strong>Total (ms)</strong></th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\">0.387</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\"><strong>1.254</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\"><strong>0.980</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.080</td>\n<td align=\"right\"><strong>1.849</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.067</td>\n<td align=\"right\">0.703</td>\n<td align=\"right\"><strong>1.341</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\"><strong>2.207</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopmat</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.679</td>\n<td align=\"right\">5.069</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.077</td>\n<td align=\"right\">5.910</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\">0.016</td>\n<td align=\"right\">0.067</td>\n<td align=\"right\">0.659</td>\n<td align=\"right\">3.546</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.079</td>\n<td align=\"right\">4.367</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-fp16</code></td>\n<td align=\"right\">0.018</td>\n<td align=\"right\">0.065</td>\n<td align=\"right\">0.656</td>\n<td align=\"right\">7.535</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.080</td>\n<td align=\"right\">8.355</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>ultra</code> (3×64)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\">5.034</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\">5.901</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>720p→1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.028</td>\n<td align=\"right\">0.116</td>\n<td align=\"right\">1.414</td>\n<td align=\"right\"><strong>2.069</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.344</td>\n<td align=\"right\"><strong>3.971</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>1080p→4K</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.063</td>\n<td align=\"right\">0.261</td>\n<td align=\"right\">3.287</td>\n<td align=\"right\"><strong>5.623</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>9.543</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.063</td>\n<td align=\"right\">0.511</td>\n<td align=\"right\">1.763</td>\n<td align=\"right\">1.043</td>\n<td align=\"right\">1.085</td>\n<td align=\"right\">0.305</td>\n<td align=\"right\">4.772</td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.065</td>\n<td align=\"right\">0.510</td>\n<td align=\"right\">2.129</td>\n<td align=\"right\"><strong>1.689</strong></td>\n<td align=\"right\">1.080</td>\n<td align=\"right\">0.307</td>\n<td align=\"right\"><strong>5.782</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.062</td>\n<td align=\"right\">0.512</td>\n<td align=\"right\">2.041</td>\n<td align=\"right\"><strong>2.669</strong></td>\n<td align=\"right\">0.876</td>\n<td align=\"right\">0.523</td>\n<td align=\"right\"><strong>6.684</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.110</td>\n<td align=\"right\">0.904</td>\n<td align=\"right\">3.540</td>\n<td align=\"right\"><strong>4.328</strong></td>\n<td align=\"right\">1.759</td>\n<td align=\"right\">0.760</td>\n<td align=\"right\"><strong>11.402</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.132</td>\n<td align=\"right\">1.444</td>\n<td align=\"right\"><strong>1.391</strong></td>\n<td align=\"right\">0.886</td>\n<td align=\"right\">0.307</td>\n<td align=\"right\"><strong>4.181</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.130</td>\n<td align=\"right\">1.446</td>\n<td align=\"right\"><strong>2.147</strong></td>\n<td align=\"right\">1.102</td>\n<td align=\"right\">0.310</td>\n<td align=\"right\"><strong>5.154</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>720p→1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.032</td>\n<td align=\"right\">0.233</td>\n<td align=\"right\">2.603</td>\n<td align=\"right\"><strong>3.793</strong></td>\n<td align=\"right\">1.642</td>\n<td align=\"right\">0.546</td>\n<td align=\"right\"><strong>8.849</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>1080p→4K</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.064</td>\n<td align=\"right\">0.507</td>\n<td align=\"right\">5.511</td>\n<td align=\"right\"><strong>9.399</strong></td>\n<td align=\"right\">4.199</td>\n<td align=\"right\">1.684</td>\n<td align=\"right\"><strong>21.364</strong></td>\n</tr>\n</tbody></table>\n<p>The original comparison observed reprojection about 0.2 ms slower at 1080p output (about 1.2 ms at 4K) while per-pixel records grew from 112 to 128 bytes. That correlation does not isolate a cause. Clocks introduce run-to-run variation of a few percent.</p>\n<h2 id=\"moving\">Moving synthetic scene<a class=\"heading-anchor\" href=\"#/en/performance/moving\" aria-label=\"Link to Moving synthetic scene\">#</a></h2><p>Real uploaded frames with a moving camera and occluder, 1 SPP noise in path-tracing modes, and 1080p output. Camera matrices are not bound, so virtual specular motion is off.</p>\n<table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Resolution</th>\n<th>Preset</th>\n<th>Backend</th>\n<th align=\"right\">DilMV</th>\n<th align=\"right\">Pyr</th>\n<th align=\"right\">Repr</th>\n<th align=\"right\"><strong>KPN</strong></th>\n<th align=\"right\">A-Trous</th>\n<th align=\"right\">Remod</th>\n<th align=\"right\"><strong>Total (ms)</strong></th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.903</td>\n<td align=\"right\">0.390</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.293</td>\n<td align=\"right\"><strong>1.672</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.021</td>\n<td align=\"right\">0.068</td>\n<td align=\"right\">0.940</td>\n<td align=\"right\"><strong>1.335</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.077</td>\n<td align=\"right\"><strong>2.442</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.509</td>\n<td align=\"right\">1.755</td>\n<td align=\"right\">1.040</td>\n<td align=\"right\">1.070</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>4.746</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.068</td>\n<td align=\"right\">0.517</td>\n<td align=\"right\">2.103</td>\n<td align=\"right\"><strong>2.712</strong></td>\n<td align=\"right\">1.106</td>\n<td align=\"right\">0.318</td>\n<td align=\"right\"><strong>6.824</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.020</td>\n<td align=\"right\">0.129</td>\n<td align=\"right\">1.814</td>\n<td align=\"right\">0.767</td>\n<td align=\"right\">1.087</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>4.122</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.021</td>\n<td align=\"right\">0.129</td>\n<td align=\"right\">1.675</td>\n<td align=\"right\"><strong>2.657</strong></td>\n<td align=\"right\">1.105</td>\n<td align=\"right\">0.309</td>\n<td align=\"right\"><strong>5.896</strong></td>\n</tr>\n</tbody></table>\n<h2 id=\"cross-vendor\">Cross-vendor reference<a class=\"heading-anchor\" href=\"#/en/performance/cross-vendor\" aria-label=\"Link to Cross-vendor reference\">#</a></h2><p>AMD Radeon(TM) Graphics, two-compute-unit integrated GPU, 540p→1080p:</p>\n<table>\n<thead>\n<tr>\n<th>Preset</th>\n<th>Backend</th>\n<th align=\"right\">KPN (ms)</th>\n<th align=\"right\">Total (ms)</th>\n<th align=\"right\">Speedup vs FP16</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">12.55</td>\n<td align=\"right\">45.22</td>\n<td align=\"right\"><em>(0 ms ML fallback)</em></td>\n</tr>\n<tr>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\"><strong>119.17</strong></td>\n<td align=\"right\"><strong>152.01</strong></td>\n<td align=\"right\"><strong>2.5×</strong> vs FP16 (298.0 ms)</td>\n</tr>\n<tr>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopmat</code></td>\n<td align=\"right\"><strong>193.66</strong></td>\n<td align=\"right\"><strong>225.20</strong></td>\n<td align=\"right\"><strong>3.9×</strong> vs FP16 (750.6 ms)</td>\n</tr>\n<tr>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\"><strong>200.51</strong></td>\n<td align=\"right\"><strong>227.93</strong></td>\n<td align=\"right\"><strong>3.7×</strong> vs FP16 (750.6 ms)</td>\n</tr>\n</tbody></table>\n<h2 id=\"run\">Run the benchmark<a class=\"heading-anchor\" href=\"#/en/performance/run\" aria-label=\"Link to Run the benchmark\">#</a></h2><p>Build with Vulkan and <code>CYNKP_BUILD_BENCHMARKS=ON</code>, then select a device by index or name:</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">./build/vk-release/bench/cynkp-bench <span class=\"token parameter variable\">--filter</span> RTX <span class=\"token parameter variable\">--quick</span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\">./build/vk-release/bench/cynkp-bench <span class=\"token parameter variable\">--filter</span> RTX --dump-images out/ppm --dump-only</span></code></pre></div><p>PPM outputs include the reference, noisy input, analytical and neural results for all three modes, and alpha/disocclusion visualization. Keep scene, preset, backend, warmup and hardware consistent for comparisons.</p>\n",
+      "text": "Measurement scope # The tables retain the measurements from the original project README. They have not been remeasured for this documentation update. Timings are device/driver/clock dependent; quality uses the supplied synthetic scene, not production-engine footage. Numerical differences # Mean CPU/GPU output differences on the original RTX 3090 and AMD integrated GPU runs: Test NVIDIA RTX 3090 ( meanDiff ) AMD Radeon iGPU ( meanDiff ) Analytical Mode 1 (Upscale) 2.09e-8 2.15e-8 Analytical Mode 2 (Denoise + Hit-Dist MV + A-Trous) 8.06e-8 5.60e-8 Neural KPN gpu-fp16 (inline zero-copy) 4.82e-6 4.82e-6 Neural KPN gpu-dp4a (inline INT8) 2.63e-6 2.72e-6 Neural KPN gpu-coopmat (CyNNL CoopMat) 7.90e-6 2.93e-5 Neural KPN gpu-coopvec (inline Optimal Layout) 7.90e-6 (unsupported) KPN loss gradients, 1 frame (pred / grad max diff, Mode 1 / Modes 2-3) 1.19e-7 / 4.14e-6 / 2.49e-6 (not re-measured with CyNNL 0.3) KPN loss gradients, 3 frames incl. reprojected temporal term (grad max diff, Mode 1 / Modes 2-3) 6.00e-6 / 1.07e-6 , identical CPU/GPU loss (not re-measured) The gradient rows distinguish single-frame and reprojected temporal losses. Entries marked unsupported or not remeasured should not be read as a validated feature on that device. Held-out quality # The GPU quality run uses 10 training frames, 14 epochs, Balanced models and RTX 3090. Validation changes the noise seed and advances the animation beyond training. Each quality cell gives PSNR / SSIM and, where reported, disocclusion error. Mode & Resolution Raw / Bilinear Baseline Analytical Fallback CyNKP Neural (Balanced) Gain vs Analytical Mode 1 UpscaleRaster (128→256) 25.89 dB / SSIM 0.802 / Disocc 0.0347 28.44 dB / SSIM 0.857 / Disocc 0.0417 28.89 dB / SSIM 0.896 / Disocc 0.0363 +0.45 dB , +0.039 SSIM, -13% disocc error Mode 2 DenoiseNative (128² 1 SPP) 17.03 dB / SSIM 0.378 22.25 dB / SSIM 0.799 24.61 dB / SSIM 0.841 +2.36 dB , +0.042 SSIM Mode 3 JointDenoiseUpscale (128→256 1 SPP) 18.24 dB / SSIM 0.384 22.17 dB / SSIM 0.749 24.64 dB / SSIM 0.788 +2.48 dB , +0.039 SSIM Mode 1's held-out gain is +0.45 dB, below the earlier +0.67 dB on training frames. The small CPU Tiny Mode 1 run (32×32 input, 8 frames, 14 epochs) is 0.35 dB below analytical in held-out PSNR but +0.14 in SSIM; CPU Mode 2 is +1.8 dB. Former 256→512 training-frame results are not reproduced here. Constant-buffer timings # RTX 3090 Vulkan timestamp queries, milliseconds per frame, using constant vkCmdFillBuffer inputs. These are not end-to-end rendering costs. Mode Resolution Preset Backend DilMV Pyr Repr KPN A-Trous Remod Total (ms) upscale 540p→1080p — analytical 0.019 0.066 0.705 0.387 — 0.078 1.254 upscale 540p→1080p tiny (2×16) gpu-coopvec 0.019 0.066 0.705 0.980 — 0.080 1.849 upscale 540p→1080p balanced (2×32) gpu-coopvec 0.019 0.067 0.703 1.341 — 0.078 2.207 upscale 540p→1080p balanced (2×32) gpu-coopmat 0.019 0.066 0.679 5.069 — 0.077 5.910 upscale 540p→1080p balanced (2×32) gpu-dp4a 0.016 0.067 0.659 3.546 — 0.079 4.367 upscale 540p→1080p balanced (2×32) gpu-fp16 0.018 0.065 0.656 7.535 — 0.080 8.355 upscale 540p→1080p ultra (3×64) gpu-coopvec 0.019 0.066 0.705 5.034 — 0.078 5.901 upscale 720p→1440p balanced (2×32) gpu-coopvec 0.028 0.116 1.414 2.069 — 0.344 3.971 upscale 1080p→4K balanced (2×32) gpu-coopvec 0.063 0.261 3.287 5.623 — 0.306 9.543 denoise 1080p — analytical 0.063 0.511 1.763 1.043 1.085 0.305 4.772 denoise 1080p tiny (2×16) gpu-coopvec 0.065 0.510 2.129 1.689 1.080 0.307 5.782 denoise 1080p balanced (2×32) gpu-coopvec 0.062 0.512 2.041 2.669 0.876 0.523 6.684 denoise 1440p balanced (2×32) gpu-coopvec 0.110 0.904 3.540 4.328 1.759 0.760 11.402 joint 540p→1080p tiny (2×16) gpu-coopvec 0.019 0.132 1.444 1.391 0.886 0.307 4.181 joint 540p→1080p balanced (2×32) gpu-coopvec 0.019 0.130 1.446 2.147 1.102 0.310 5.154 joint 720p→1440p balanced (2×32) gpu-coopvec 0.032 0.233 2.603 3.793 1.642 0.546 8.849 joint 1080p→4K balanced (2×32) gpu-coopvec 0.064 0.507 5.511 9.399 4.199 1.684 21.364 The original comparison observed reprojection about 0.2 ms slower at 1080p output (about 1.2 ms at 4K) while per-pixel records grew from 112 to 128 bytes. That correlation does not isolate a cause. Clocks introduce run-to-run variation of a few percent. Moving synthetic scene # Real uploaded frames with a moving camera and occluder, 1 SPP noise in path-tracing modes, and 1080p output. Camera matrices are not bound, so virtual specular motion is off. Mode Resolution Preset Backend DilMV Pyr Repr KPN A-Trous Remod Total (ms) upscale 540p→1080p — analytical 0.019 0.066 0.903 0.390 — 0.293 1.672 upscale 540p→1080p balanced (2×32) gpu-coopvec 0.021 0.068 0.940 1.335 — 0.077 2.442 denoise 1080p — analytical 0.066 0.509 1.755 1.040 1.070 0.306 4.746 denoise 1080p balanced (2×32) gpu-coopvec 0.068 0.517 2.103 2.712 1.106 0.318 6.824 joint 540p→1080p — analytical 0.020 0.129 1.814 0.767 1.087 0.306 4.122 joint 540p→1080p balanced (2×32) gpu-coopvec 0.021 0.129 1.675 2.657 1.105 0.309 5.896 Cross-vendor reference # AMD Radeon(TM) Graphics, two-compute-unit integrated GPU, 540p→1080p: Preset Backend KPN (ms) Total (ms) Speedup vs FP16 — analytical 12.55 45.22 (0 ms ML fallback) tiny (2×16) gpu-dp4a 119.17 152.01 2.5× vs FP16 (298.0 ms) balanced (2×32) gpu-coopmat 193.66 225.20 3.9× vs FP16 (750.6 ms) balanced (2×32) gpu-dp4a 200.51 227.93 3.7× vs FP16 (750.6 ms) Run the benchmark # Build with Vulkan and CYNKP_BUILD_BENCHMARKS=ON , then select a device by index or name: sh Copy ./build/vk-release/bench/cynkp-bench --filter RTX --quick ./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only PPM outputs include the reference, noisy input, analytical and neural results for all three modes, and alpha/disocclusion visualization. Keep scene, preset, backend, warmup and hardware consistent for comparisons. ./build/vk-release/bench/cynkp-bench --filter RTX --quick ./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only",
+      "headings": [
+        {
+          "id": "scope",
+          "text": "Measurement scope",
+          "level": 2
+        },
+        {
+          "id": "parity",
+          "text": "Numerical differences",
+          "level": 2
+        },
+        {
+          "id": "quality",
+          "text": "Held-out quality",
+          "level": 2
+        },
+        {
+          "id": "constant",
+          "text": "Constant-buffer timings",
+          "level": 2
+        },
+        {
+          "id": "moving",
+          "text": "Moving synthetic scene",
+          "level": 2
+        },
+        {
+          "id": "cross-vendor",
+          "text": "Cross-vendor reference",
+          "level": 2
+        },
+        {
+          "id": "run",
+          "text": "Run the benchmark",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2"
+      ],
+      "searchSections": [
+        {
+          "anchor": "scope",
+          "start": 20,
+          "end": 266
+        },
+        {
+          "anchor": "parity",
+          "start": 291,
+          "end": 1249
+        },
+        {
+          "anchor": "quality",
+          "start": 1269,
+          "end": 2354
+        },
+        {
+          "anchor": "constant",
+          "start": 2381,
+          "end": 4245
+        },
+        {
+          "anchor": "moving",
+          "start": 4271,
+          "end": 4987
+        },
+        {
+          "anchor": "cross-vendor",
+          "start": 5013,
+          "end": 5365
+        },
+        {
+          "anchor": "run",
+          "start": 5386,
+          "end": 5838
+        }
+      ],
+      "languages": [
+        "bash"
+      ],
+      "code": "./build/vk-release/bench/cynkp-bench --filter RTX --quick\n./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "training",
+      "title": "Training models",
+      "description": "Train with the C++ CLI or supply external sequences.",
+      "section": "CyNKP",
+      "order": 4,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"cli\">Training CLI<a class=\"heading-anchor\" href=\"#/en/training/cli\" aria-label=\"Link to Training CLI\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">./build/cpu-release/cynkp-train <span class=\"token parameter variable\">--backend</span> cpu <span class=\"token parameter variable\">--mode</span> upscale <span class=\"token parameter variable\">--preset</span> tiny --in-res 64x64 --out-res 128x128 <span class=\"token parameter variable\">--frames</span> <span class=\"token number\">8</span> <span class=\"token parameter variable\">--epochs</span> <span class=\"token number\">14</span> <span class=\"token parameter variable\">--out</span> upscale.cynkp</span><span class=\"code-line\" id=\"L2\" data-line=\"2\">./build/vk-release/cynkp-train <span class=\"token parameter variable\">--backend</span> gpu <span class=\"token parameter variable\">--mode</span> denoise <span class=\"token parameter variable\">--preset</span> balanced --in-res 128x128 <span class=\"token parameter variable\">--frames</span> <span class=\"token number\">12</span> <span class=\"token parameter variable\">--epochs</span> <span class=\"token number\">16</span> <span class=\"token parameter variable\">--out</span> denoise.cynkp</span></code></pre></div><p>Use <code>--backend auto|gpu|cpu</code>, <code>--mode upscale|denoise|joint</code> and <code>--preset tiny|balanced|ultra</code>. <code>--in-res WxH</code> selects the input dimensions. <code>--out-res WxH</code> defaults to 2× input for upscaling/joint and equal dimensions for denoising. Native denoising requires matching dimensions. Other controls are <code>--frames</code>, <code>--epochs</code>, <code>--gt-spp</code>, <code>--lr</code>, <code>--device</code> and <code>--out</code>; run <code>--help</code> for defaults.</p>\n<p>The output is a <code>.cynkp</code> bundle. The CLI reports initial/final KPN loss and analytical/neural PSNR, SSIM and disocclusion MAE on a separate validation sequence. It changes the noise seed and uses a later, non-overlapping part of the animation.</p>\n<h2 id=\"library\">Library entry point<a class=\"heading-anchor\" href=\"#/en/training/library\" aria-label=\"Link to Library entry point\">#</a></h2><p>Include <code>cynkp/train/trainer.hpp</code>, link <code>cynkp::train</code> and call:</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\">Result<span class=\"token operator\">&lt;</span>TrainReport<span class=\"token operator\">></span> <span class=\"token function\">trainNkpModel</span><span class=\"token punctuation\">(</span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\">    <span class=\"token keyword\">const</span> TrainConfig<span class=\"token operator\">&amp;</span> cfg<span class=\"token punctuation\">,</span></span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\">    std<span class=\"token double-colon punctuation\">::</span>span<span class=\"token operator\">&lt;</span><span class=\"token keyword\">const</span> SyntheticFrame<span class=\"token operator\">></span> sequence<span class=\"token punctuation\">,</span></span><span class=\"code-line\" id=\"code-2-L4\" data-line=\"4\">    std<span class=\"token double-colon punctuation\">::</span>span<span class=\"token operator\">&lt;</span><span class=\"token keyword\">const</span> SyntheticFrame<span class=\"token operator\">></span> validation <span class=\"token operator\">=</span> <span class=\"token punctuation\">{</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>Provide a validation sequence with the same resolutions. If it is empty, the report measures training frames instead; <code>TrainReport::heldOutValidation</code> distinguishes those cases. Use <code>makeValidationSceneConfig</code> for the supplied synthetic scene, or construct representative external sequences and targets yourself. The built-in scene includes a moving camera/occluder, glossy sphere, checkerboard surfaces and high-SPP references.</p>\n<h2 id=\"gradients\">Differentiable KPN<a class=\"heading-anchor\" href=\"#/en/training/gradients\" aria-label=\"Link to Differentiable KPN\">#</a></h2><p>The network emits raw logits with <code>Activation::None</code> and <code>LossType::External</code>. CyNKP differentiates its softmax gather, sigmoid temporal blend, smooth clamp and sharpening/wide blend. The loss combines HDR relative Charbonnier, 2D spatial-gradient Charbonnier and a temporal-stability term whose previous ground truth is reprojected along motion.</p>\n<p>CPU training uses <code>CpuNetwork::infer</code>, <code>computeKpnLossAndGrads</code> and <code>trainStepFromOutputGrad</code>. GPU training records <code>recordTrainForward</code>, KPN forward/loss-gradient passes and <code>recordTrainBackward</code> (Adam and EMA). The external gradient scale is <code>lossGradScale / N</code>, for a mean per-pixel loss. GPU losses use fixed-order workgroup reduction and host summation.</p>\n<p>Inference and training share the per-pixel reconstruction rules. History length is capped at 32; luminance moments use the noisy center blended by effective alpha; A-Trous guidance uses spatial variance before four history samples, then temporal variance. Training evaluates raw predictions while inference clamps negatives to zero. No Python, PyTorch or CUDA training stack is needed.</p>\n",
+      "text": "Training CLI # sh Copy ./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp ./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp Use --backend auto|gpu|cpu , --mode upscale|denoise|joint and --preset tiny|balanced|ultra . --in-res WxH selects the input dimensions. --out-res WxH defaults to 2× input for upscaling/joint and equal dimensions for denoising. Native denoising requires matching dimensions. Other controls are --frames , --epochs , --gt-spp , --lr , --device and --out ; run --help for defaults. The output is a .cynkp bundle. The CLI reports initial/final KPN loss and analytical/neural PSNR, SSIM and disocclusion MAE on a separate validation sequence. It changes the noise seed and uses a later, non-overlapping part of the animation. Library entry point # Include cynkp/train/trainer.hpp , link cynkp::train and call: cpp Copy Result < TrainReport > trainNkpModel ( const TrainConfig & cfg , std :: span < const SyntheticFrame > sequence , std :: span < const SyntheticFrame > validation = { } ) ; Provide a validation sequence with the same resolutions. If it is empty, the report measures training frames instead; TrainReport::heldOutValidation distinguishes those cases. Use makeValidationSceneConfig for the supplied synthetic scene, or construct representative external sequences and targets yourself. The built-in scene includes a moving camera/occluder, glossy sphere, checkerboard surfaces and high-SPP references. Differentiable KPN # The network emits raw logits with Activation::None and LossType::External . CyNKP differentiates its softmax gather, sigmoid temporal blend, smooth clamp and sharpening/wide blend. The loss combines HDR relative Charbonnier, 2D spatial-gradient Charbonnier and a temporal-stability term whose previous ground truth is reprojected along motion. CPU training uses CpuNetwork::infer , computeKpnLossAndGrads and trainStepFromOutputGrad . GPU training records recordTrainForward , KPN forward/loss-gradient passes and recordTrainBackward (Adam and EMA). The external gradient scale is lossGradScale / N , for a mean per-pixel loss. GPU losses use fixed-order workgroup reduction and host summation. Inference and training share the per-pixel reconstruction rules. History length is capped at 32; luminance moments use the noisy center blended by effective alpha; A-Trous guidance uses spatial variance before four history samples, then temporal variance. Training evaluates raw predictions while inference clamps negatives to zero. No Python, PyTorch or CUDA training stack is needed. ./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp ./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp Result<TrainReport> trainNkpModel( const TrainConfig& cfg, std::span<const SyntheticFrame> sequence, std::span<const SyntheticFrame> validation = {});",
+      "headings": [
+        {
+          "id": "cli",
+          "text": "Training CLI",
+          "level": 2
+        },
+        {
+          "id": "library",
+          "text": "Library entry point",
+          "level": 2
+        },
+        {
+          "id": "gradients",
+          "text": "Differentiable KPN",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-2-L4"
+      ],
+      "searchSections": [
+        {
+          "anchor": "cli",
+          "start": 15,
+          "end": 933
+        },
+        {
+          "anchor": "library",
+          "start": 956,
+          "end": 1622
+        },
+        {
+          "anchor": "gradients",
+          "start": 1644,
+          "end": 2724
+        }
+      ],
+      "languages": [
+        "bash",
+        "cpp"
+      ],
+      "code": "./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp\n./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp\nResult<TrainReport> trainNkpModel(\n    const TrainConfig& cfg,\n    std::span<const SyntheticFrame> sequence,\n    std::span<const SyntheticFrame> validation = {});",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Troubleshooting",
+      "description": "Resolve dependency, input, history and backend errors.",
+      "section": "CyNKP",
+      "order": 7,
+      "parent": "overview",
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"dependency\">CyNNL not found<a class=\"heading-anchor\" href=\"#/en/troubleshooting/dependency\" aria-label=\"Link to CyNNL not found\">#</a></h2><p>Point <code>CYNNL_DIR</code> at a CyNNL 0.3 source tree containing <code>CMakeLists.txt</code>, or select the installed-package mode and set <code>CMAKE_PREFIX_PATH</code>. A 0.2 dependency does not provide the required split-training/shader interfaces. Reconfigure after changing the dependency.</p>\n<h2 id=\"shader\">Shader compilation fails<a class=\"heading-anchor\" href=\"#/en/troubleshooting/shader\" aria-label=\"Link to Shader compilation fails\">#</a></h2><p>Read the exact Slang capability error. Use the compiler version expected by CyNNL, including cooperative-vector compilation support. For a CPU-only integration, configure <code>CYNKP_ENABLE_VULKAN=OFF</code>; this removes the shader build entirely.</p>\n<h2 id=\"inputs\">InvalidArgument or missing output<a class=\"heading-anchor\" href=\"#/en/troubleshooting/inputs\" aria-label=\"Link to InvalidArgument or missing output\">#</a></h2><p>Check buffer element counts, resolutions, required channels and model layout. Native denoising uses equal input/output dimensions. A neural backend requires a valid model; use <code>Backend::Analytical</code> to start without one. Check the returned status rather than submitting a failed GPU recording.</p>\n<h2 id=\"history\">Ghosting after camera changes<a class=\"heading-anchor\" href=\"#/en/troubleshooting/history\" aria-label=\"Link to Ghosting after camera changes\">#</a></h2><p>Reset history at camera cuts and verify UV-motion sign (<code>prevUV = curUV + motion</code>), linear depth, normal space and jitter units. Feed consecutive frame indices and preserve buffer lifetimes. Specular virtual motion needs correct camera matrices and hit distance; it is disabled for sky.</p>\n<h2 id=\"quality\">Unexpected color or slow performance<a class=\"heading-anchor\" href=\"#/en/troubleshooting/quality\" aria-label=\"Link to Unexpected color or slow performance\">#</a></h2><p>Check that diffuse/specular radiance is demodulated and output albedo/emissive buffers use the target grid. Compare with the analytical backend on identical frames. Inspect <code>activeBackend()</code> and per-pass timestamps; a cross-vendor fallback may be much slower than cooperative vectors on the original NVIDIA reference. Train and measure on held-out data representative of your engine.</p>\n",
+      "text": "CyNNL not found # Point CYNNL_DIR at a CyNNL 0.3 source tree containing CMakeLists.txt , or select the installed-package mode and set CMAKE_PREFIX_PATH . A 0.2 dependency does not provide the required split-training/shader interfaces. Reconfigure after changing the dependency. Shader compilation fails # Read the exact Slang capability error. Use the compiler version expected by CyNNL, including cooperative-vector compilation support. For a CPU-only integration, configure CYNKP_ENABLE_VULKAN=OFF ; this removes the shader build entirely. InvalidArgument or missing output # Check buffer element counts, resolutions, required channels and model layout. Native denoising uses equal input/output dimensions. A neural backend requires a valid model; use Backend::Analytical to start without one. Check the returned status rather than submitting a failed GPU recording. Ghosting after camera changes # Reset history at camera cuts and verify UV-motion sign ( prevUV = curUV + motion ), linear depth, normal space and jitter units. Feed consecutive frame indices and preserve buffer lifetimes. Specular virtual motion needs correct camera matrices and hit distance; it is disabled for sky. Unexpected color or slow performance # Check that diffuse/specular radiance is demodulated and output albedo/emissive buffers use the target grid. Compare with the analytical backend on identical frames. Inspect activeBackend() and per-pass timestamps; a cross-vendor fallback may be much slower than cooperative vectors on the original NVIDIA reference. Train and measure on held-out data representative of your engine.",
+      "headings": [
+        {
+          "id": "dependency",
+          "text": "CyNNL not found",
+          "level": 2
+        },
+        {
+          "id": "shader",
+          "text": "Shader compilation fails",
+          "level": 2
+        },
+        {
+          "id": "inputs",
+          "text": "InvalidArgument or missing output",
+          "level": 2
+        },
+        {
+          "id": "history",
+          "text": "Ghosting after camera changes",
+          "level": 2
+        },
+        {
+          "id": "quality",
+          "text": "Unexpected color or slow performance",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "dependency",
+          "start": 18,
+          "end": 277
+        },
+        {
+          "anchor": "shader",
+          "start": 305,
+          "end": 541
+        },
+        {
+          "anchor": "inputs",
+          "start": 578,
+          "end": 868
+        },
+        {
+          "anchor": "history",
+          "start": 901,
+          "end": 1187
+        },
+        {
+          "anchor": "quality",
+          "start": 1227,
+          "end": 1608
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "build",
+      "title": "Compilation et dépendances",
+      "description": "Compiler le cœur CPU ou activer Vulkan et Slang.",
+      "section": "CyNKP",
+      "order": 1,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"requirements\">Prérequis<a class=\"heading-anchor\" href=\"#/fr/build/requirements\" aria-label=\"Lien vers Prérequis\">#</a></h2><p>Utiliser un compilateur C++20, CMake 3.23+ et Ninja. Placer CyNNL 0.3 et CyNKP dans des dossiers voisins. La branche GitHub <code>main</code> de CyNNL fournit actuellement la 0.2, incompatible avec cet instantané. Utiliser le checkout local 0.3 à la révision <code>48208809c274b5b555663325e891bd58ecf72580</code> jusqu’à sa publication. Sous Windows, employer un environnement développeur Visual Studio. Des configurations CI Windows et Linux sont incluses ; toute autre cible doit être validée par le projet intégrateur.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token function\">git</span> clone https://github.com/MrMybal/CyNKP.git</span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token builtin class-name\">cd</span> CyNKP</span></code></pre></div><h2 id=\"cpu\">Compilation CPU<a class=\"heading-anchor\" href=\"#/fr/build/cpu\" aria-label=\"Lien vers Compilation CPU\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-B</span> build/cpu-release <span class=\"token parameter variable\">-G</span> Ninja <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release <span class=\"token parameter variable\">-DCYNNL_DIR</span><span class=\"token operator\">=</span><span class=\"token punctuation\">..</span>/CyNNL <span class=\"token parameter variable\">-DCYNKP_ENABLE_VULKAN</span><span class=\"token operator\">=</span>OFF</span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build/cpu-release <span class=\"token parameter variable\">--parallel</span></span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\">ctest --test-dir build/cpu-release --output-on-failure</span></code></pre></div><p>Le cœur ne dépend pas de Vulkan. <code>cynkp-train --help</code> affiche les options d’entraînement. Sous Windows, ajouter <code>.exe</code> aux exécutables lorsque nécessaire.</p>\n<h2 id=\"vulkan\">Compilation Vulkan<a class=\"heading-anchor\" href=\"#/fr/build/vulkan\" aria-label=\"Lien vers Compilation Vulkan\">#</a></h2><p>Installer un pilote compatible Vulkan 1.3 et un compilateur Slang prenant en charge les capacités demandées par CyNNL et le moteur choisi. La compilation par défaut inclut les variantes à vecteurs coopératifs et les variantes de repli ; une ancienne version de Slang peut donc échouer même si le GPU ne prend pas en charge les vecteurs coopératifs.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"code-3-L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-B</span> build/vk-release <span class=\"token parameter variable\">-G</span> Ninja <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release <span class=\"token parameter variable\">-DCYNNL_DIR</span><span class=\"token operator\">=</span><span class=\"token punctuation\">..</span>/CyNNL <span class=\"token parameter variable\">-DCYNKP_ENABLE_VULKAN</span><span class=\"token operator\">=</span>ON</span><span class=\"code-line\" id=\"code-3-L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build/vk-release <span class=\"token parameter variable\">--parallel</span></span><span class=\"code-line\" id=\"code-3-L3\" data-line=\"3\">ctest --test-dir build/vk-release --output-on-failure</span></code></pre></div><h2 id=\"cmake\">Intégration CMake<a class=\"heading-anchor\" href=\"#/fr/build/cmake\" aria-label=\"Lien vers Intégration CMake\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"code-4-L1\" data-line=\"1\"><span class=\"token keyword\">add_subdirectory</span><span class=\"token punctuation\">(</span>external/CyNKP<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"code-4-L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_engine <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">cynkp::core</span><span class=\"token punctuation\">)</span></span></code></pre></div><p>Renseigner <code>CYNNL_DIR</code> avec les sources CyNNL, ou activer <code>CYNKP_USE_INSTALLED_CYNNL=ON</code> avec <code>CMAKE_PREFIX_PATH</code> vers un paquet CyNNL 0.3 installé. Les cibles publiques sont <code>cynkp::core</code>, <code>cynkp::vk</code> pour le GPU et <code>cynkp::train</code>. La cible Vulkan existe seulement lorsque Vulkan est activé.</p>\n<table>\n<thead>\n<tr>\n<th>Option</th>\n<th>Rôle</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>CYNKP_ENABLE_VULKAN</code></td>\n<td>Compiler les sessions Vulkan et l’entraînement GPU.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_TESTS</code></td>\n<td>Compiler les tests CPU et éventuellement Vulkan ; récupère doctest 2.4.11.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_BENCHMARKS</code></td>\n<td>Compiler <code>cynkp-bench</code> lorsque Vulkan est activé.</td>\n</tr>\n<tr>\n<td><code>CYNKP_BUILD_TOOLS</code></td>\n<td>Compiler l’outil CLI <code>cynkp-train</code>.</td>\n</tr>\n<tr>\n<td><code>CYNKP_PUBLIC_SLANG_DIR</code></td>\n<td>Dossier des modules publics Slang, normalement <code>shaders/public</code>.</td>\n</tr>\n</tbody></table>\n<p>CyNNL fournit les outils de compilation des shaders, les en-têtes Vulkan et le chargeur volk. Conserver leurs licences lors de leur distribution. Les tests nécessitent doctest, qui n’est pas une dépendance d’exécution du cœur.</p>\n",
+      "text": "Prérequis # Utiliser un compilateur C++20, CMake 3.23+ et Ninja. Placer CyNNL 0.3 et CyNKP dans des dossiers voisins. La branche GitHub main de CyNNL fournit actuellement la 0.2, incompatible avec cet instantané. Utiliser le checkout local 0.3 à la révision 48208809c274b5b555663325e891bd58ecf72580 jusqu’à sa publication. Sous Windows, employer un environnement développeur Visual Studio. Des configurations CI Windows et Linux sont incluses ; toute autre cible doit être validée par le projet intégrateur. sh Copier git clone https://github.com/MrMybal/CyNKP.git cd CyNKP Compilation CPU # sh Copier cmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE = Release -DCYNNL_DIR = .. /CyNNL -DCYNKP_ENABLE_VULKAN = OFF cmake --build build/cpu-release --parallel ctest --test-dir build/cpu-release --output-on-failure Le cœur ne dépend pas de Vulkan. cynkp-train --help affiche les options d’entraînement. Sous Windows, ajouter .exe aux exécutables lorsque nécessaire. Compilation Vulkan # Installer un pilote compatible Vulkan 1.3 et un compilateur Slang prenant en charge les capacités demandées par CyNNL et le moteur choisi. La compilation par défaut inclut les variantes à vecteurs coopératifs et les variantes de repli ; une ancienne version de Slang peut donc échouer même si le GPU ne prend pas en charge les vecteurs coopératifs. sh Copier cmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE = Release -DCYNNL_DIR = .. /CyNNL -DCYNKP_ENABLE_VULKAN = ON cmake --build build/vk-release --parallel ctest --test-dir build/vk-release --output-on-failure Intégration CMake # cmake Copier add_subdirectory ( external/CyNKP ) target_link_libraries ( my_engine PRIVATE cynkp::core ) Renseigner CYNNL_DIR avec les sources CyNNL, ou activer CYNKP_USE_INSTALLED_CYNNL=ON avec CMAKE_PREFIX_PATH vers un paquet CyNNL 0.3 installé. Les cibles publiques sont cynkp::core , cynkp::vk pour le GPU et cynkp::train . La cible Vulkan existe seulement lorsque Vulkan est activé. Option Rôle CYNKP_ENABLE_VULKAN Compiler les sessions Vulkan et l’entraînement GPU. CYNKP_BUILD_TESTS Compiler les tests CPU et éventuellement Vulkan ; récupère doctest 2.4.11. CYNKP_BUILD_BENCHMARKS Compiler cynkp-bench lorsque Vulkan est activé. CYNKP_BUILD_TOOLS Compiler l’outil CLI cynkp-train . CYNKP_PUBLIC_SLANG_DIR Dossier des modules publics Slang, normalement shaders/public . CyNNL fournit les outils de compilation des shaders, les en-têtes Vulkan et le chargeur volk. Conserver leurs licences lors de leur distribution. Les tests nécessitent doctest, qui n’est pas une dépendance d’exécution du cœur. git clone https://github.com/MrMybal/CyNKP.git cd CyNKP cmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=OFF cmake --build build/cpu-release --parallel ctest --test-dir build/cpu-release --output-on-failure cmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=ON cmake --build build/vk-release --parallel ctest --test-dir build/vk-release --output-on-failure add_subdirectory(external/CyNKP) target_link_libraries(my_engine PRIVATE cynkp::core)",
+      "headings": [
+        {
+          "id": "requirements",
+          "text": "Prérequis",
+          "level": 2
+        },
+        {
+          "id": "cpu",
+          "text": "Compilation CPU",
+          "level": 2
+        },
+        {
+          "id": "vulkan",
+          "text": "Compilation Vulkan",
+          "level": 2
+        },
+        {
+          "id": "cmake",
+          "text": "Intégration CMake",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-3-L1",
+        "code-3-L2",
+        "code-3-L3",
+        "code-4-L1",
+        "code-4-L2"
+      ],
+      "searchSections": [
+        {
+          "anchor": "requirements",
+          "start": 12,
+          "end": 573
+        },
+        {
+          "anchor": "cpu",
+          "start": 592,
+          "end": 967
+        },
+        {
+          "anchor": "vulkan",
+          "start": 989,
+          "end": 1558
+        },
+        {
+          "anchor": "cmake",
+          "start": 1579,
+          "end": 2581
+        }
+      ],
+      "languages": [
+        "bash",
+        "cmake"
+      ],
+      "code": "git clone https://github.com/MrMybal/CyNKP.git\ncd CyNKP\ncmake -B build/cpu-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=OFF\ncmake --build build/cpu-release --parallel\nctest --test-dir build/cpu-release --output-on-failure\ncmake -B build/vk-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYNNL_DIR=../CyNNL -DCYNKP_ENABLE_VULKAN=ON\ncmake --build build/vk-release --parallel\nctest --test-dir build/vk-release --output-on-failure\nadd_subdirectory(external/CyNKP)\ntarget_link_libraries(my_engine PRIVATE cynkp::core)",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "fe3e8e255bea"
+    },
+    {
+      "id": "integration",
+      "title": "Intégration des images et API publique",
+      "description": "Créer les sessions, lier les images et synchroniser le travail Vulkan.",
+      "section": "CyNKP",
+      "order": 3,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"cpu-example\">Exemple CPU minimal<a class=\"heading-anchor\" href=\"#/fr/integration/cpu-example\" aria-label=\"Lien vers Exemple CPU minimal\">#</a></h2><p>Lier ce programme à <code>cynkp::core</code>. Il génère deux petites images raster et les reconstruit analytiquement sans modèle.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cynkp/core/session_cpu.hpp></span></span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cynkp/core/synthetic_scene.hpp></span></span></span><span class=\"code-line\" id=\"L3\" data-line=\"3\"> </span><span class=\"code-line\" id=\"L4\" data-line=\"4\"><span class=\"token keyword\">int</span> <span class=\"token function\">main</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span> <span class=\"token punctuation\">{</span></span><span class=\"code-line\" id=\"L5\" data-line=\"5\">    cynkp<span class=\"token double-colon punctuation\">::</span>SyntheticSceneConfig scene<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L6\" data-line=\"6\">    scene<span class=\"token punctuation\">.</span>inputWidth <span class=\"token operator\">=</span> scene<span class=\"token punctuation\">.</span>inputHeight <span class=\"token operator\">=</span> <span class=\"token number\">32</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L7\" data-line=\"7\">    scene<span class=\"token punctuation\">.</span>outputWidth <span class=\"token operator\">=</span> scene<span class=\"token punctuation\">.</span>outputHeight <span class=\"token operator\">=</span> <span class=\"token number\">64</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L8\" data-line=\"8\">    scene<span class=\"token punctuation\">.</span>numFrames <span class=\"token operator\">=</span> <span class=\"token number\">2</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L9\" data-line=\"9\">    <span class=\"token keyword\">auto</span> frames <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">generateSyntheticSequence</span><span class=\"token punctuation\">(</span>cynkp<span class=\"token double-colon punctuation\">::</span>Mode<span class=\"token double-colon punctuation\">::</span>UpscaleRaster<span class=\"token punctuation\">,</span> scene<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L10\" data-line=\"10\"> </span><span class=\"code-line\" id=\"L11\" data-line=\"11\">    cynkp<span class=\"token double-colon punctuation\">::</span>CpuSessionConfig config<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L12\" data-line=\"12\">    config<span class=\"token punctuation\">.</span>backend <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span>Backend<span class=\"token double-colon punctuation\">::</span>Analytical<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L13\" data-line=\"13\">    config<span class=\"token punctuation\">.</span>outputWidth <span class=\"token operator\">=</span> config<span class=\"token punctuation\">.</span>outputHeight <span class=\"token operator\">=</span> <span class=\"token number\">64</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L14\" data-line=\"14\">    <span class=\"token keyword\">auto</span> result <span class=\"token operator\">=</span> cynkp<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">CpuNkpSession</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">create</span><span class=\"token punctuation\">(</span>config<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L15\" data-line=\"15\">    <span class=\"token keyword\">if</span> <span class=\"token punctuation\">(</span><span class=\"token operator\">!</span>result<span class=\"token punctuation\">.</span><span class=\"token function\">ok</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span> <span class=\"token keyword\">return</span> <span class=\"token number\">1</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L16\" data-line=\"16\"> </span><span class=\"code-line\" id=\"L17\" data-line=\"17\">    cynkp<span class=\"token double-colon punctuation\">::</span>FrameOutputs output<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L18\" data-line=\"18\">    <span class=\"token keyword\">for</span> <span class=\"token punctuation\">(</span><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span><span class=\"token operator\">&amp;</span> frame <span class=\"token operator\">:</span> frames<span class=\"token punctuation\">)</span> <span class=\"token punctuation\">{</span></span><span class=\"code-line\" id=\"L19\" data-line=\"19\">        <span class=\"token keyword\">if</span> <span class=\"token punctuation\">(</span><span class=\"token operator\">!</span>result<span class=\"token punctuation\">.</span><span class=\"token function\">value</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">.</span><span class=\"token function\">processFrame</span><span class=\"token punctuation\">(</span>frame<span class=\"token punctuation\">.</span><span class=\"token function\">asFrameInputs</span><span class=\"token punctuation\">(</span>frame<span class=\"token punctuation\">.</span>frameIndex <span class=\"token operator\">==</span> <span class=\"token number\">0</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">,</span> output<span class=\"token punctuation\">)</span><span class=\"token punctuation\">.</span><span class=\"token function\">ok</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"L20\" data-line=\"20\">            <span class=\"token keyword\">return</span> <span class=\"token number\">2</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L21\" data-line=\"21\">    <span class=\"token punctuation\">}</span></span><span class=\"code-line\" id=\"L22\" data-line=\"22\">    <span class=\"token keyword\">return</span> output<span class=\"token punctuation\">.</span>colorHdr<span class=\"token punctuation\">.</span><span class=\"token function\">size</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span> <span class=\"token operator\">==</span> <span class=\"token number\">64</span> <span class=\"token operator\">*</span> <span class=\"token number\">64</span> <span class=\"token operator\">?</span> <span class=\"token number\">0</span> <span class=\"token operator\">:</span> <span class=\"token number\">3</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L23\" data-line=\"23\"><span class=\"token punctuation\">}</span></span></code></pre></div><h2 id=\"frame-data\">Conventions des images<a class=\"heading-anchor\" href=\"#/fr/integration/frame-data\" aria-label=\"Lien vers Conventions des images\">#</a></h2><p>Inclure <code>cynkp/core/types.hpp</code> et <code>cynkp/core/session_cpu.hpp</code>. <code>FrameInputs</code> emprunte des spans ; conserver leurs données pendant l’appel. Fournir au moins largeur × hauteur d’entrée éléments pour chaque buffer requis. Couleur et normale/rugosité utilisent <code>Vec4</code>, la profondeur est un <code>float</code> linéaire dans l’espace caméra, et le mouvement un <code>Vec2</code> en UV avec <code>prevUV = curUV + motion</code>. Le jitter est exprimé en pixels d’entrée, normalement dans [-0.5, 0.5).</p>\n<p>Pour le débruitage, les radiances diffuse/spéculaire sont démodulées ; <code>.w</code> du spéculaire contient la distance de réflexion. Albédos et émissif sont à la résolution de sortie. Ils sont indépendamment optionnels : albédo diffus absent = 1, albédo spéculaire et émissif absents = 0. Un masque réactif absent vaut zéro. <code>FrameOutputs</code> possède ses vecteurs de sortie.</p>\n<h2 id=\"sessions\">Sessions et modèles<a class=\"heading-anchor\" href=\"#/fr/integration/sessions\" aria-label=\"Lien vers Sessions et modèles\">#</a></h2><p><code>CpuNkpSession::create(config, model)</code> renvoie un <code>Result&lt;CpuNkpSession&gt;</code>. Tester <code>.ok()</code> avant <code>.value()</code>. <code>processFrame</code>, <code>setModel</code> et <code>setBackend</code> renvoient un <code>Status</code> ; consulter son <code>message</code> en cas d’échec. Le modèle d’une session neuronale CPU doit vivre jusqu’à la destruction de la session ou au prochain changement de modèle. <code>resetHistory()</code> ou <code>FrameInputs::resetHistory</code> efface l’accumulation obsolète après une coupure caméra.</p>\n<p>Une session n’est pas sûre pour des appels simultanés. N’utiliser une session que depuis un thread à la fois ; des sessions distinctes peuvent travailler en parallèle. Un changement de modèle/moteur refusé laisse la session CPU inchangée.</p>\n<h2 id=\"vulkan-recording\">Enregistrement Vulkan<a class=\"heading-anchor\" href=\"#/fr/integration/vulkan-recording\" aria-label=\"Lien vers Enregistrement Vulkan\">#</a></h2><p>Inclure <code>cynkp/vk/session_vk.hpp</code> et lier <code>cynkp::vk</code>. <code>VkNkpSession::create</code> reçoit le <code>cynnl::vk::VkContext</code> de l’hôte, la configuration et éventuellement un modèle et une file/pool de transfert. Le modèle neuronal est copié dans des buffers GPU pendant le transfert. L’hôte conserve la propriété de l’instance, du périphérique, de la file et des buffers Vulkan.</p>\n<p>Renseigner <code>VkFrameBindings</code> avec des <code>BufferSlice</code> CyNNL non propriétaires. Faire correspondre <code>VkFrameUniforms</code> aux buffers liés. Rendre les écritures d’entrée visibles au calcul avant <code>recordFrame</code>, puis ajouter la barrière nécessaire avant de lire les sorties. Vérifier le <code>Status</code> ; ne pas soumettre un buffer de commandes inutilisable après un échec d’enregistrement.</p>\n<p>Si <code>maxFramesInFlight &gt; 0</code>, appeler <code>beginFrame(slot)</code> seulement après la fin de l’utilisation précédente de cet emplacement. Synchroniser extérieurement la file et la session. <code>runFrameSync</code> fournit un parcours synchrone transfert/exécution/lecture. <code>activeBackend</code>, <code>isCoopVecOptimalLayoutActive</code> et <code>allocatedDeviceMemoryBytes</code> exposent le chemin choisi et l’usage mémoire. <code>decodeTimings</code> convertit les 12 emplacements de chronométrage en millisecondes par passe.</p>\n",
+      "text": "Exemple CPU minimal # Lier ce programme à cynkp::core . Il génère deux petites images raster et les reconstruit analytiquement sans modèle. cpp Copier # include <cynkp/core/session_cpu.hpp> # include <cynkp/core/synthetic_scene.hpp> int main ( ) { cynkp :: SyntheticSceneConfig scene ; scene . inputWidth = scene . inputHeight = 32 ; scene . outputWidth = scene . outputHeight = 64 ; scene . numFrames = 2 ; auto frames = cynkp :: generateSyntheticSequence ( cynkp :: Mode :: UpscaleRaster , scene ) ; cynkp :: CpuSessionConfig config ; config . backend = cynkp :: Backend :: Analytical ; config . outputWidth = config . outputHeight = 64 ; auto result = cynkp :: CpuNkpSession :: create ( config ) ; if ( ! result . ok ( ) ) return 1 ; cynkp :: FrameOutputs output ; for ( const auto & frame : frames ) { if ( ! result . value ( ) . processFrame ( frame . asFrameInputs ( frame . frameIndex == 0 ) , output ) . ok ( ) ) return 2 ; } return output . colorHdr . size ( ) == 64 * 64 ? 0 : 3 ; } Conventions des images # Inclure cynkp/core/types.hpp et cynkp/core/session_cpu.hpp . FrameInputs emprunte des spans ; conserver leurs données pendant l’appel. Fournir au moins largeur × hauteur d’entrée éléments pour chaque buffer requis. Couleur et normale/rugosité utilisent Vec4 , la profondeur est un float linéaire dans l’espace caméra, et le mouvement un Vec2 en UV avec prevUV = curUV + motion . Le jitter est exprimé en pixels d’entrée, normalement dans [-0.5, 0.5). Pour le débruitage, les radiances diffuse/spéculaire sont démodulées ; .w du spéculaire contient la distance de réflexion. Albédos et émissif sont à la résolution de sortie. Ils sont indépendamment optionnels : albédo diffus absent = 1, albédo spéculaire et émissif absents = 0. Un masque réactif absent vaut zéro. FrameOutputs possède ses vecteurs de sortie. Sessions et modèles # CpuNkpSession::create(config, model) renvoie un Result<CpuNkpSession> . Tester .ok() avant .value() . processFrame , setModel et setBackend renvoient un Status ; consulter son message en cas d’échec. Le modèle d’une session neuronale CPU doit vivre jusqu’à la destruction de la session ou au prochain changement de modèle. resetHistory() ou FrameInputs::resetHistory efface l’accumulation obsolète après une coupure caméra. Une session n’est pas sûre pour des appels simultanés. N’utiliser une session que depuis un thread à la fois ; des sessions distinctes peuvent travailler en parallèle. Un changement de modèle/moteur refusé laisse la session CPU inchangée. Enregistrement Vulkan # Inclure cynkp/vk/session_vk.hpp et lier cynkp::vk . VkNkpSession::create reçoit le cynnl::vk::VkContext de l’hôte, la configuration et éventuellement un modèle et une file/pool de transfert. Le modèle neuronal est copié dans des buffers GPU pendant le transfert. L’hôte conserve la propriété de l’instance, du périphérique, de la file et des buffers Vulkan. Renseigner VkFrameBindings avec des BufferSlice CyNNL non propriétaires. Faire correspondre VkFrameUniforms aux buffers liés. Rendre les écritures d’entrée visibles au calcul avant recordFrame , puis ajouter la barrière nécessaire avant de lire les sorties. Vérifier le Status ; ne pas soumettre un buffer de commandes inutilisable après un échec d’enregistrement. Si maxFramesInFlight > 0 , appeler beginFrame(slot) seulement après la fin de l’utilisation précédente de cet emplacement. Synchroniser extérieurement la file et la session. runFrameSync fournit un parcours synchrone transfert/exécution/lecture. activeBackend , isCoopVecOptimalLayoutActive et allocatedDeviceMemoryBytes exposent le chemin choisi et l’usage mémoire. decodeTimings convertit les 12 emplacements de chronométrage en millisecondes par passe. #include <cynkp/core/session_cpu.hpp> #include <cynkp/core/synthetic_scene.hpp> int main() { cynkp::SyntheticSceneConfig scene; scene.inputWidth = scene.inputHeight = 32; scene.outputWidth = scene.outputHeight = 64; scene.numFrames = 2; auto frames = cynkp::generateSyntheticSequence(cynkp::Mode::UpscaleRaster, scene); cynkp::CpuSessionConfig config; config.backend = cynkp::Backend::Analytical; config.outputWidth = config.outputHeight = 64; auto result = cynkp::CpuNkpSession::create(config); if (!result.ok()) return 1; cynkp::FrameOutputs output; for (const auto& frame : frames) { if (!result.value().processFrame(frame.asFrameInputs(frame.frameIndex == 0), output).ok()) return 2; } return output.colorHdr.size() == 64 * 64 ? 0 : 3; }",
+      "headings": [
+        {
+          "id": "cpu-example",
+          "text": "Exemple CPU minimal",
+          "level": 2
+        },
+        {
+          "id": "frame-data",
+          "text": "Conventions des images",
+          "level": 2
+        },
+        {
+          "id": "sessions",
+          "text": "Sessions et modèles",
+          "level": 2
+        },
+        {
+          "id": "vulkan-recording",
+          "text": "Enregistrement Vulkan",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "L7",
+        "L8",
+        "L9",
+        "L10",
+        "L11",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "L17",
+        "L18",
+        "L19",
+        "L20",
+        "L21",
+        "L22",
+        "L23"
+      ],
+      "searchSections": [
+        {
+          "anchor": "cpu-example",
+          "start": 22,
+          "end": 992
+        },
+        {
+          "anchor": "frame-data",
+          "start": 1018,
+          "end": 1828
+        },
+        {
+          "anchor": "sessions",
+          "start": 1851,
+          "end": 2513
+        },
+        {
+          "anchor": "vulkan-recording",
+          "start": 2538,
+          "end": 3716
+        }
+      ],
+      "languages": [
+        "cpp"
+      ],
+      "code": "#include <cynkp/core/session_cpu.hpp>\n#include <cynkp/core/synthetic_scene.hpp>\n\nint main() {\n    cynkp::SyntheticSceneConfig scene;\n    scene.inputWidth = scene.inputHeight = 32;\n    scene.outputWidth = scene.outputHeight = 64;\n    scene.numFrames = 2;\n    auto frames = cynkp::generateSyntheticSequence(cynkp::Mode::UpscaleRaster, scene);\n\n    cynkp::CpuSessionConfig config;\n    config.backend = cynkp::Backend::Analytical;\n    config.outputWidth = config.outputHeight = 64;\n    auto result = cynkp::CpuNkpSession::create(config);\n    if (!result.ok()) return 1;\n\n    cynkp::FrameOutputs output;\n    for (const auto& frame : frames) {\n        if (!result.value().processFrame(frame.asFrameInputs(frame.frameIndex == 0), output).ok())\n            return 2;\n    }\n    return output.colorHdr.size() == 64 * 64 ? 0 : 3;\n}",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "d8f70de4991d"
+    },
+    {
+      "id": "models",
+      "title": "Fichiers de modèles",
+      "description": "Enregistrer, charger et valider les conteneurs .cynkp version 1.",
+      "section": "CyNKP",
+      "order": 5,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"load-save\">Chargement et enregistrement<a class=\"heading-anchor\" href=\"#/fr/models/load-save\" aria-label=\"Lien vers Chargement et enregistrement\">#</a></h2><p>Inclure <code>cynkp/core/serializer.hpp</code> et lier <code>cynkp::core</code>. <code>loadModelFromFile(path)</code> renvoie un <code>Result&lt;NkpModel&gt;</code>. <code>saveModelToFile(model, path)</code> renvoie un <code>Status</code>. Les variantes en mémoire sont <code>serializeModel(model)</code> et <code>deserializeModel(bytes)</code>. Contrôler le statut avant d’utiliser un résultat. La session CPU emprunte <code>NkpModel</code> ; la session Vulkan copie les réseaux au transfert.</p>\n<h2 id=\"format\">Structure du conteneur<a class=\"heading-anchor\" href=\"#/fr/models/format\" aria-label=\"Lien vers Structure du conteneur\">#</a></h2><p>Le format version 1 possède un en-tête de 64 octets (<code>CynkpFileHeader</code>) avec signature <code>CYNKP\\0\\r\\n</code>, mode, profil, drapeaux, dimensions (32 entrées / 12 sorties), nombre de sections, taille totale et contrôles IEEE CRC32. Chaque entrée de table (<code>CynkpSectionEntry</code>) fait 32 octets ; les données sont alignées sur 64 octets et possèdent leur propre CRC32.</p>\n<table>\n<thead>\n<tr>\n<th>Balise</th>\n<th>Données</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>META</code></td>\n<td>Schéma de caractéristiques, étapes d’entraînement, bornes de limitation/accentuation et PSNR/SSIM de validation.</td>\n</tr>\n<tr>\n<td><code>NNDF</code></td>\n<td>Réseau principal/agrandissement ou diffus en données <code>.cynnl</code> intégrées.</td>\n</tr>\n<tr>\n<td><code>NNSP</code></td>\n<td>Réseau spéculaire pour les dispositions débruitage/conjointe.</td>\n</tr>\n</tbody></table>\n<h2 id=\"validation\">Validation et compatibilité<a class=\"heading-anchor\" href=\"#/fr/models/validation\" aria-label=\"Lien vers Validation et compatibilité\">#</a></h2><p><code>validateModelForMode(model, mode)</code> vérifie la disposition des canaux et chaque réseau intégré. Le chargeur refuse les sections invalides, dupliquées ou manquantes, les données hors limites ou mal alignées, les CRC incohérents, les drapeaux/schémas inconnus, les dimensions/encodages incompatibles et les hyperparamètres non finis ou incohérents. Un autre schéma de caractéristiques demande un réentraînement ou un producteur explicitement compatible ; renommer l’extension ne suffit pas.</p>\n<p><code>saveModelToFile</code> écrit d’abord un fichier temporaire voisin, puis le renomme sur la destination, pour éviter de remplacer un modèle existant par une écriture tronquée. Les sessions neuronales nécessitent un modèle adapté ; les sessions analytiques n’en ont pas besoin. Les modèles créés par <code>NkpModel::createUntrained</code> n’ont pas encore appris de paramètres utiles.</p>\n",
+      "text": "Chargement et enregistrement # Inclure cynkp/core/serializer.hpp et lier cynkp::core . loadModelFromFile(path) renvoie un Result<NkpModel> . saveModelToFile(model, path) renvoie un Status . Les variantes en mémoire sont serializeModel(model) et deserializeModel(bytes) . Contrôler le statut avant d’utiliser un résultat. La session CPU emprunte NkpModel ; la session Vulkan copie les réseaux au transfert. Structure du conteneur # Le format version 1 possède un en-tête de 64 octets ( CynkpFileHeader ) avec signature CYNKP\\0\\r\\n , mode, profil, drapeaux, dimensions (32 entrées / 12 sorties), nombre de sections, taille totale et contrôles IEEE CRC32. Chaque entrée de table ( CynkpSectionEntry ) fait 32 octets ; les données sont alignées sur 64 octets et possèdent leur propre CRC32. Balise Données META Schéma de caractéristiques, étapes d’entraînement, bornes de limitation/accentuation et PSNR/SSIM de validation. NNDF Réseau principal/agrandissement ou diffus en données .cynnl intégrées. NNSP Réseau spéculaire pour les dispositions débruitage/conjointe. Validation et compatibilité # validateModelForMode(model, mode) vérifie la disposition des canaux et chaque réseau intégré. Le chargeur refuse les sections invalides, dupliquées ou manquantes, les données hors limites ou mal alignées, les CRC incohérents, les drapeaux/schémas inconnus, les dimensions/encodages incompatibles et les hyperparamètres non finis ou incohérents. Un autre schéma de caractéristiques demande un réentraînement ou un producteur explicitement compatible ; renommer l’extension ne suffit pas. saveModelToFile écrit d’abord un fichier temporaire voisin, puis le renomme sur la destination, pour éviter de remplacer un modèle existant par une écriture tronquée. Les sessions neuronales nécessitent un modèle adapté ; les sessions analytiques n’en ont pas besoin. Les modèles créés par NkpModel::createUntrained n’ont pas encore appris de paramètres utiles.",
+      "headings": [
+        {
+          "id": "load-save",
+          "text": "Chargement et enregistrement",
+          "level": 2
+        },
+        {
+          "id": "format",
+          "text": "Structure du conteneur",
+          "level": 2
+        },
+        {
+          "id": "validation",
+          "text": "Validation et compatibilité",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "load-save",
+          "start": 31,
+          "end": 405
+        },
+        {
+          "anchor": "format",
+          "start": 431,
+          "end": 1062
+        },
+        {
+          "anchor": "validation",
+          "start": 1093,
+          "end": 1941
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "eaa43606dbc8"
+    },
+    {
+      "id": "modes",
+      "title": "Modes et chaîne de traitement",
+      "description": "Choisir les buffers et règles de filtrage des trois modes.",
+      "section": "CyNKP",
+      "order": 2,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"choose-mode\">Choisir un mode<a class=\"heading-anchor\" href=\"#/fr/modes/choose-mode\" aria-label=\"Lien vers Choisir un mode\">#</a></h2><table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Entrées à la résolution d’entrée</th>\n<th>Entrées à la résolution de sortie</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>UpscaleRaster</code></td>\n<td>Couleur HDR avec jitter, profondeur linéaire, normale monde/rugosité, mouvement en UV ; masque réactif optionnel.</td>\n<td>Aucune.</td>\n</tr>\n<tr>\n<td><code>DenoiseNative</code></td>\n<td>Diffus et spéculaire démodulés, distance du rayon spéculaire en <code>.w</code>, profondeur, normale/rugosité, mouvement.</td>\n<td>Albédos diffus/spéculaire et émissif optionnels ; dimensions d’entrée et sortie identiques.</td>\n</tr>\n<tr>\n<td><code>JointDenoiseUpscale</code></td>\n<td>Mêmes canaux bruités que le débruitage natif, à plus basse résolution.</td>\n<td>Albédos diffus/spéculaire et émissif optionnels à pleine résolution.</td>\n</tr>\n</tbody></table>\n<h2 id=\"pipeline\">Reconstruction<a class=\"heading-anchor\" href=\"#/fr/modes/pipeline\" aria-label=\"Lien vers Reconstruction\">#</a></h2><p>La boucle commune emploie le jitter Halton(2,3), une dilatation du mouvement 3×3 selon la profondeur la plus proche, une pyramide de caractéristiques 1×/2×/4× et une reprojection Catmull-Rom à cinq échantillons dans l’espace YCoCg après transformation de Karis. Les désaccords de profondeur et de normale rejettent l’historique des désocclusions. Le KPN prédit les poids spatiaux, le mélange temporel et les paramètres de limitation adaptative sur la grille de sortie.</p>\n<p>La super-résolution ajoute une accentuation adaptative limitant les oscillations. Les modes débruitage et conjoint emploient des réseaux diffus/spéculaire séparés, puis des passes A-Trous optionnelles de pas 1, 2 et 4 respectant les contours, et une remodulation par albédos/émissif. Le mode conjoint accumule directement sur la grille cible pour éviter deux boucles temporelles consécutives.</p>\n<p>Le diffus suit le mouvement de surface. Avec les matrices caméra, le spéculaire peut employer un mouvement virtuel fondé sur la distance de réflexion. Cette correction est désactivée pour le ciel, dès <code>0.9 × farZ</code>. Elle reste inactive sans matrices caméra.</p>\n<h2 id=\"backends\">Moteurs de calcul<a class=\"heading-anchor\" href=\"#/fr/modes/backends\" aria-label=\"Lien vers Moteurs de calcul\">#</a></h2><p><code>Backend::Analytical</code> fonctionne sans modèle. L’inférence neuronale CPU utilise <code>NeuralCpu</code>. Les choix Vulkan sont <code>NeuralGpuAuto</code>, <code>NeuralGpuFp16</code>, <code>NeuralGpuDp4a</code>, <code>NeuralGpuCoopMat</code> et <code>NeuralGpuCoopVec</code> ; leurs capacités dépendent du périphérique et de CyNNL. Auto sélectionne des chemins compatibles ; un choix explicite incompatible peut renvoyer une erreur.</p>\n<p>Tous les profils neuronaux possèdent 32 entrées et 12 logits de sortie. Faire correspondre le mode et les canaux du modèle à la session ; voir les <a href=\"#/fr/models/validation\">modèles</a>.</p>\n",
+      "text": "Choisir un mode # Mode Entrées à la résolution d’entrée Entrées à la résolution de sortie UpscaleRaster Couleur HDR avec jitter, profondeur linéaire, normale monde/rugosité, mouvement en UV ; masque réactif optionnel. Aucune. DenoiseNative Diffus et spéculaire démodulés, distance du rayon spéculaire en .w , profondeur, normale/rugosité, mouvement. Albédos diffus/spéculaire et émissif optionnels ; dimensions d’entrée et sortie identiques. JointDenoiseUpscale Mêmes canaux bruités que le débruitage natif, à plus basse résolution. Albédos diffus/spéculaire et émissif optionnels à pleine résolution. Reconstruction # La boucle commune emploie le jitter Halton(2,3), une dilatation du mouvement 3×3 selon la profondeur la plus proche, une pyramide de caractéristiques 1×/2×/4× et une reprojection Catmull-Rom à cinq échantillons dans l’espace YCoCg après transformation de Karis. Les désaccords de profondeur et de normale rejettent l’historique des désocclusions. Le KPN prédit les poids spatiaux, le mélange temporel et les paramètres de limitation adaptative sur la grille de sortie. La super-résolution ajoute une accentuation adaptative limitant les oscillations. Les modes débruitage et conjoint emploient des réseaux diffus/spéculaire séparés, puis des passes A-Trous optionnelles de pas 1, 2 et 4 respectant les contours, et une remodulation par albédos/émissif. Le mode conjoint accumule directement sur la grille cible pour éviter deux boucles temporelles consécutives. Le diffus suit le mouvement de surface. Avec les matrices caméra, le spéculaire peut employer un mouvement virtuel fondé sur la distance de réflexion. Cette correction est désactivée pour le ciel, dès 0.9 × farZ . Elle reste inactive sans matrices caméra. Moteurs de calcul # Backend::Analytical fonctionne sans modèle. L’inférence neuronale CPU utilise NeuralCpu . Les choix Vulkan sont NeuralGpuAuto , NeuralGpuFp16 , NeuralGpuDp4a , NeuralGpuCoopMat et NeuralGpuCoopVec ; leurs capacités dépendent du périphérique et de CyNNL. Auto sélectionne des chemins compatibles ; un choix explicite incompatible peut renvoyer une erreur. Tous les profils neuronaux possèdent 32 entrées et 12 logits de sortie. Faire correspondre le mode et les canaux du modèle à la session ; voir les modèles .",
+      "headings": [
+        {
+          "id": "choose-mode",
+          "text": "Choisir un mode",
+          "level": 2
+        },
+        {
+          "id": "pipeline",
+          "text": "Reconstruction",
+          "level": 2
+        },
+        {
+          "id": "backends",
+          "text": "Moteurs de calcul",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "choose-mode",
+          "start": 18,
+          "end": 601
+        },
+        {
+          "anchor": "pipeline",
+          "start": 619,
+          "end": 1736
+        },
+        {
+          "anchor": "backends",
+          "start": 1757,
+          "end": 2268
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/fr/models/validation"
+      ],
+      "kind": "guide",
+      "revision": "38725c92e8ad"
+    },
+    {
+      "id": "overview",
+      "title": "CyNKP",
+      "description": "Choisir un mode de reconstruction et intégrer CyNKP dans un moteur de rendu.",
+      "section": "CyNKP",
+      "order": 0,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"getting-started\">Commencer<a class=\"heading-anchor\" href=\"#/fr/overview/getting-started\" aria-label=\"Lien vers Commencer\">#</a></h2><p>CyNKP 0.1.0 est une bibliothèque de reconstruction C++20 reposant sur CyNNL 0.3. Elle combine reprojection temporelle et prédiction de paramètres de filtrage pour la super-résolution raster, le débruitage du path tracing et leur traitement conjoint. Elle fournit une référence CPU, des sessions de calcul Vulkan 1.3 optionnelles et un outil d’entraînement C++.</p>\n<ol>\n<li><a href=\"#/fr/build/cpu\">Compiler la configuration CPU</a> pour travailler sans dépendance GPU.</li>\n<li><a href=\"#/fr/modes/choose-mode\">Choisir le mode</a> adapté aux buffers du moteur de rendu.</li>\n<li><a href=\"#/fr/integration/cpu-example\">Exécuter l’exemple CPU</a>, puis raccorder les données du moteur.</li>\n<li><a href=\"#/fr/training/cli\">Entraîner et enregistrer un modèle</a>, ou commencer avec le moteur analytique.</li>\n</ol>\n<h2 id=\"controls\">Paramètres de filtrage<a class=\"heading-anchor\" href=\"#/fr/overview/controls\" aria-label=\"Lien vers Paramètres de filtrage\">#</a></h2><p>Un MLP à 32 caractéristiques produit 12 logits : neuf poids softmax 3×3, un facteur temporel sigmoïde, une largeur adaptative de limitation douce de variance YCoCg dans [0.5, 3.5], et une accentuation dans [0, 0.5] pour l’agrandissement ou une force de filtrage large/A-Trous pour le débruitage. Tiny possède deux couches cachées de 16 unités, Balanced deux de 32 et Ultra trois de 64, avec activation cachée LeakyReLU.</p>\n<p>Seul le mélange spatial normalisé possède la propriété élémentaire de combinaison convexe. L’historique temporel, les transformations non linéaires et l’accentuation ne permettent pas d’en déduire une garantie globale de conservation d’énergie ou de borne des couleurs. La transformation de Karis limite la luminance à environ 2000.</p>\n<h2 id=\"topics\">Parcourir le manuel<a class=\"heading-anchor\" href=\"#/fr/overview/topics\" aria-label=\"Lien vers Parcourir le manuel\">#</a></h2><ul>\n<li><a href=\"#/fr/build\">Compilation et dépendances</a></li>\n<li><a href=\"#/fr/modes\">Modes et chaîne de reconstruction</a></li>\n<li><a href=\"#/fr/integration\">API publique et intégration des images</a></li>\n<li><a href=\"#/fr/training\">Entraînement</a></li>\n<li><a href=\"#/fr/models\">Fichiers de modèles</a></li>\n<li><a href=\"#/fr/performance\">Mesures de performance</a></li>\n<li><a href=\"#/fr/troubleshooting\">Dépannage</a></li>\n</ul>\n<p>CyNKP utilise la licence MIT. Le lecteur généré utilise CyDoc 0.2.0 ; sa licence ne remplace pas celle de CyNKP. Cette distribution des sources ne fournit ni binaires précompilés ni modèles préentraînés à télécharger.</p>\n",
+      "text": "Commencer # CyNKP 0.1.0 est une bibliothèque de reconstruction C++20 reposant sur CyNNL 0.3. Elle combine reprojection temporelle et prédiction de paramètres de filtrage pour la super-résolution raster, le débruitage du path tracing et leur traitement conjoint. Elle fournit une référence CPU, des sessions de calcul Vulkan 1.3 optionnelles et un outil d’entraînement C++. Compiler la configuration CPU pour travailler sans dépendance GPU. Choisir le mode adapté aux buffers du moteur de rendu. Exécuter l’exemple CPU , puis raccorder les données du moteur. Entraîner et enregistrer un modèle , ou commencer avec le moteur analytique. Paramètres de filtrage # Un MLP à 32 caractéristiques produit 12 logits : neuf poids softmax 3×3, un facteur temporel sigmoïde, une largeur adaptative de limitation douce de variance YCoCg dans [0.5, 3.5], et une accentuation dans [0, 0.5] pour l’agrandissement ou une force de filtrage large/A-Trous pour le débruitage. Tiny possède deux couches cachées de 16 unités, Balanced deux de 32 et Ultra trois de 64, avec activation cachée LeakyReLU. Seul le mélange spatial normalisé possède la propriété élémentaire de combinaison convexe. L’historique temporel, les transformations non linéaires et l’accentuation ne permettent pas d’en déduire une garantie globale de conservation d’énergie ou de borne des couleurs. La transformation de Karis limite la luminance à environ 2000. Parcourir le manuel # Compilation et dépendances Modes et chaîne de reconstruction API publique et intégration des images Entraînement Fichiers de modèles Mesures de performance Dépannage CyNKP utilise la licence MIT. Le lecteur généré utilise CyDoc 0.2.0 ; sa licence ne remplace pas celle de CyNKP. Cette distribution des sources ne fournit ni binaires précompilés ni modèles préentraînés à télécharger.",
+      "headings": [
+        {
+          "id": "getting-started",
+          "text": "Commencer",
+          "level": 2
+        },
+        {
+          "id": "controls",
+          "text": "Paramètres de filtrage",
+          "level": 2
+        },
+        {
+          "id": "topics",
+          "text": "Parcourir le manuel",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "getting-started",
+          "start": 12,
+          "end": 634
+        },
+        {
+          "anchor": "controls",
+          "start": 660,
+          "end": 1412
+        },
+        {
+          "anchor": "topics",
+          "start": 1435,
+          "end": 1818
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/fr/build/cpu",
+        "#/fr/modes/choose-mode",
+        "#/fr/integration/cpu-example",
+        "#/fr/training/cli",
+        "#/fr/build",
+        "#/fr/modes",
+        "#/fr/integration",
+        "#/fr/training",
+        "#/fr/models",
+        "#/fr/performance",
+        "#/fr/troubleshooting"
+      ],
+      "kind": "guide",
+      "revision": "9efa2b031389"
+    },
+    {
+      "id": "performance",
+      "title": "Mesures de performance",
+      "description": "Interpréter les mesures d’origine et exécuter le programme de mesure.",
+      "section": "CyNKP",
+      "order": 6,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"scope\">Périmètre des mesures<a class=\"heading-anchor\" href=\"#/fr/performance/scope\" aria-label=\"Lien vers Périmètre des mesures\">#</a></h2><p>Les tableaux conservent les mesures du README d’origine. Elles n’ont pas été refaites pour cette mise à jour documentaire. Les temps dépendent du périphérique, du pilote et des fréquences ; la qualité porte sur la scène synthétique fournie, sans images de moteur de production.</p>\n<h2 id=\"parity\">Écarts numériques<a class=\"heading-anchor\" href=\"#/fr/performance/parity\" aria-label=\"Lien vers Écarts numériques\">#</a></h2><p>Écarts moyens des sorties CPU/GPU lors des mesures d’origine sur RTX 3090 et GPU intégré AMD :</p>\n<table>\n<thead>\n<tr>\n<th>Comparaison</th>\n<th>NVIDIA RTX 3090 (<code>meanDiff</code>)</th>\n<th>GPU intégré AMD Radeon (<code>meanDiff</code>)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Analytique mode 1 (Agrandissement)</td>\n<td><code>2.09e-8</code></td>\n<td><code>2.15e-8</code></td>\n</tr>\n<tr>\n<td>Analytique mode 2 (Débruitage + mouvement de réflexion + A-Trous)</td>\n<td><code>8.06e-8</code></td>\n<td><code>5.60e-8</code></td>\n</tr>\n<tr>\n<td>KPN neuronal <code>gpu-fp16</code> (intégré sans copie)</td>\n<td><code>4.82e-6</code></td>\n<td><code>4.82e-6</code></td>\n</tr>\n<tr>\n<td>KPN neuronal <code>gpu-dp4a</code> (INT8 intégré)</td>\n<td><code>2.63e-6</code></td>\n<td><code>2.72e-6</code></td>\n</tr>\n<tr>\n<td>KPN neuronal <code>gpu-coopmat</code> (CyNNL CoopMat)</td>\n<td><code>7.90e-6</code></td>\n<td><code>2.93e-5</code></td>\n</tr>\n<tr>\n<td>KPN neuronal <code>gpu-coopvec</code> (disposition optimale intégrée)</td>\n<td><code>7.90e-6</code></td>\n<td><em>(non pris en charge)</em></td>\n</tr>\n<tr>\n<td>Gradients de perte KPN, 1 image (écart max prédiction / gradient, mode 1 / modes 2-3)</td>\n<td><code>1.19e-7</code> / <code>4.14e-6</code> / <code>2.49e-6</code></td>\n<td><em>(non remesuré avec CyNNL 0.3)</em></td>\n</tr>\n<tr>\n<td>Gradients de perte KPN, 3 images avec terme temporel reprojeté (écart max gradient, mode 1 / modes 2-3)</td>\n<td><code>6.00e-6</code> / <code>1.07e-6</code>, perte CPU/GPU identique</td>\n<td><em>(non remesuré)</em></td>\n</tr>\n</tbody></table>\n<p>Les lignes de gradients distinguent les pertes sur une image et les pertes temporelles reprojetées. Une entrée non prise en charge ou non remesurée ne valide pas cette capacité sur le périphérique.</p>\n<h2 id=\"quality\">Qualité sur séquence distincte<a class=\"heading-anchor\" href=\"#/fr/performance/quality\" aria-label=\"Lien vers Qualité sur séquence distincte\">#</a></h2><p>La mesure de qualité GPU emploie 10 images d’entraînement, 14 époques, les modèles Balanced et une RTX 3090. La validation change la graine de bruit et avance l’animation au-delà de l’entraînement. Chaque cellule donne PSNR / SSIM et, lorsqu’elle est disponible, l’erreur de désocclusion.</p>\n<table>\n<thead>\n<tr>\n<th>Mode et résolution</th>\n<th>Référence brute / bilinéaire</th>\n<th>Repli analytique</th>\n<th><strong>CyNKP neuronal (Balanced)</strong></th>\n<th>Gain face à l’analytique</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><strong>Mode 1</strong> <code>UpscaleRaster</code> (128→256)</td>\n<td>25.89 dB / SSIM 0.802 / Disocc 0.0347</td>\n<td>28.44 dB / SSIM 0.857 / Disocc 0.0417</td>\n<td><strong>28.89 dB / SSIM 0.896 / Disocc 0.0363</strong></td>\n<td><strong>+0.45 dB</strong>, +0.039 SSIM, <strong>-13% erreur de désocclusion</strong></td>\n</tr>\n<tr>\n<td><strong>Mode 2</strong> <code>DenoiseNative</code> (128² 1 SPP)</td>\n<td>17.03 dB / SSIM 0.378</td>\n<td>22.25 dB / SSIM 0.799</td>\n<td><strong>24.61 dB / SSIM 0.841</strong></td>\n<td><strong>+2.36 dB</strong>, +0.042 SSIM</td>\n</tr>\n<tr>\n<td><strong>Mode 3</strong> <code>JointDenoiseUpscale</code> (128→256 1 SPP)</td>\n<td>18.24 dB / SSIM 0.384</td>\n<td>22.17 dB / SSIM 0.749</td>\n<td><strong>24.64 dB / SSIM 0.788</strong></td>\n<td><strong>+2.48 dB</strong>, +0.039 SSIM</td>\n</tr>\n</tbody></table>\n<p>Le gain du mode 1 sur séquence distincte est de +0.45 dB, contre +0.67 dB précédemment sur l’entraînement. Le petit essai CPU Tiny du mode 1 (entrée 32×32, 8 images, 14 époques) est à -0.35 dB face à l’analytique sur le PSNR de validation, mais à +0.14 de SSIM ; le mode 2 CPU gagne +1.8 dB. Les anciens résultats 256→512 mesurés sur l’entraînement ne sont pas repris ici.</p>\n<h2 id=\"constant\">Temps sur buffers constants<a class=\"heading-anchor\" href=\"#/fr/performance/constant\" aria-label=\"Lien vers Temps sur buffers constants\">#</a></h2><p>Requêtes de chronométrage Vulkan sur RTX 3090, en millisecondes par image, avec entrées constantes <code>vkCmdFillBuffer</code>. Il ne s’agit pas du coût total d’un moteur de rendu.</p>\n<table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Résolution</th>\n<th>Profil</th>\n<th>Moteur</th>\n<th align=\"right\">DilMV</th>\n<th align=\"right\">Pyr</th>\n<th align=\"right\">Repr</th>\n<th align=\"right\"><strong>KPN</strong></th>\n<th align=\"right\">A-Trous</th>\n<th align=\"right\">Remod</th>\n<th align=\"right\"><strong>Total (ms)</strong></th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\">0.387</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\"><strong>1.254</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\"><strong>0.980</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.080</td>\n<td align=\"right\"><strong>1.849</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.067</td>\n<td align=\"right\">0.703</td>\n<td align=\"right\"><strong>1.341</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\"><strong>2.207</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopmat</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.679</td>\n<td align=\"right\">5.069</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.077</td>\n<td align=\"right\">5.910</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\">0.016</td>\n<td align=\"right\">0.067</td>\n<td align=\"right\">0.659</td>\n<td align=\"right\">3.546</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.079</td>\n<td align=\"right\">4.367</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-fp16</code></td>\n<td align=\"right\">0.018</td>\n<td align=\"right\">0.065</td>\n<td align=\"right\">0.656</td>\n<td align=\"right\">7.535</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.080</td>\n<td align=\"right\">8.355</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>ultra</code> (3×64)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.705</td>\n<td align=\"right\">5.034</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.078</td>\n<td align=\"right\">5.901</td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>720p→1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.028</td>\n<td align=\"right\">0.116</td>\n<td align=\"right\">1.414</td>\n<td align=\"right\"><strong>2.069</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.344</td>\n<td align=\"right\"><strong>3.971</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>1080p→4K</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.063</td>\n<td align=\"right\">0.261</td>\n<td align=\"right\">3.287</td>\n<td align=\"right\"><strong>5.623</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>9.543</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.063</td>\n<td align=\"right\">0.511</td>\n<td align=\"right\">1.763</td>\n<td align=\"right\">1.043</td>\n<td align=\"right\">1.085</td>\n<td align=\"right\">0.305</td>\n<td align=\"right\">4.772</td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.065</td>\n<td align=\"right\">0.510</td>\n<td align=\"right\">2.129</td>\n<td align=\"right\"><strong>1.689</strong></td>\n<td align=\"right\">1.080</td>\n<td align=\"right\">0.307</td>\n<td align=\"right\"><strong>5.782</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.062</td>\n<td align=\"right\">0.512</td>\n<td align=\"right\">2.041</td>\n<td align=\"right\"><strong>2.669</strong></td>\n<td align=\"right\">0.876</td>\n<td align=\"right\">0.523</td>\n<td align=\"right\"><strong>6.684</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.110</td>\n<td align=\"right\">0.904</td>\n<td align=\"right\">3.540</td>\n<td align=\"right\"><strong>4.328</strong></td>\n<td align=\"right\">1.759</td>\n<td align=\"right\">0.760</td>\n<td align=\"right\"><strong>11.402</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.132</td>\n<td align=\"right\">1.444</td>\n<td align=\"right\"><strong>1.391</strong></td>\n<td align=\"right\">0.886</td>\n<td align=\"right\">0.307</td>\n<td align=\"right\"><strong>4.181</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.130</td>\n<td align=\"right\">1.446</td>\n<td align=\"right\"><strong>2.147</strong></td>\n<td align=\"right\">1.102</td>\n<td align=\"right\">0.310</td>\n<td align=\"right\"><strong>5.154</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>720p→1440p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.032</td>\n<td align=\"right\">0.233</td>\n<td align=\"right\">2.603</td>\n<td align=\"right\"><strong>3.793</strong></td>\n<td align=\"right\">1.642</td>\n<td align=\"right\">0.546</td>\n<td align=\"right\"><strong>8.849</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>1080p→4K</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.064</td>\n<td align=\"right\">0.507</td>\n<td align=\"right\">5.511</td>\n<td align=\"right\"><strong>9.399</strong></td>\n<td align=\"right\">4.199</td>\n<td align=\"right\">1.684</td>\n<td align=\"right\"><strong>21.364</strong></td>\n</tr>\n</tbody></table>\n<p>La comparaison d’origine relevait une reprojection environ 0.2 ms plus lente à sortie 1080p, environ 1.2 ms en 4K, alors que les enregistrements par pixel passaient de 112 à 128 octets. Cette corrélation n’isole pas la cause. Les fréquences introduisent quelques pourcents de variation entre exécutions.</p>\n<h2 id=\"moving\">Scène synthétique animée<a class=\"heading-anchor\" href=\"#/fr/performance/moving\" aria-label=\"Lien vers Scène synthétique animée\">#</a></h2><p>Images réellement transférées, caméra et obstacle mobiles, bruit à 1 SPP pour les modes path tracing et sortie 1080p. Les matrices caméra ne sont pas liées ; le mouvement spéculaire virtuel est donc inactif.</p>\n<table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Résolution</th>\n<th>Profil</th>\n<th>Moteur</th>\n<th align=\"right\">DilMV</th>\n<th align=\"right\">Pyr</th>\n<th align=\"right\">Repr</th>\n<th align=\"right\"><strong>KPN</strong></th>\n<th align=\"right\">A-Trous</th>\n<th align=\"right\">Remod</th>\n<th align=\"right\"><strong>Total (ms)</strong></th>\n</tr>\n</thead>\n<tbody><tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.019</td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.903</td>\n<td align=\"right\">0.390</td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.293</td>\n<td align=\"right\"><strong>1.672</strong></td>\n</tr>\n<tr>\n<td><code>upscale</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.021</td>\n<td align=\"right\">0.068</td>\n<td align=\"right\">0.940</td>\n<td align=\"right\"><strong>1.335</strong></td>\n<td align=\"right\">—</td>\n<td align=\"right\">0.077</td>\n<td align=\"right\"><strong>2.442</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.066</td>\n<td align=\"right\">0.509</td>\n<td align=\"right\">1.755</td>\n<td align=\"right\">1.040</td>\n<td align=\"right\">1.070</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>4.746</strong></td>\n</tr>\n<tr>\n<td><code>denoise</code></td>\n<td>1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.068</td>\n<td align=\"right\">0.517</td>\n<td align=\"right\">2.103</td>\n<td align=\"right\"><strong>2.712</strong></td>\n<td align=\"right\">1.106</td>\n<td align=\"right\">0.318</td>\n<td align=\"right\"><strong>6.824</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">0.020</td>\n<td align=\"right\">0.129</td>\n<td align=\"right\">1.814</td>\n<td align=\"right\">0.767</td>\n<td align=\"right\">1.087</td>\n<td align=\"right\">0.306</td>\n<td align=\"right\"><strong>4.122</strong></td>\n</tr>\n<tr>\n<td><code>joint</code></td>\n<td>540p→1080p</td>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopvec</code></td>\n<td align=\"right\">0.021</td>\n<td align=\"right\">0.129</td>\n<td align=\"right\">1.675</td>\n<td align=\"right\"><strong>2.657</strong></td>\n<td align=\"right\">1.105</td>\n<td align=\"right\">0.309</td>\n<td align=\"right\"><strong>5.896</strong></td>\n</tr>\n</tbody></table>\n<h2 id=\"cross-vendor\">Référence sur autre constructeur<a class=\"heading-anchor\" href=\"#/fr/performance/cross-vendor\" aria-label=\"Lien vers Référence sur autre constructeur\">#</a></h2><p>AMD Radeon(TM) Graphics, GPU intégré à deux unités de calcul, 540p→1080p :</p>\n<table>\n<thead>\n<tr>\n<th>Profil</th>\n<th>Moteur</th>\n<th align=\"right\">KPN (ms)</th>\n<th align=\"right\">Total (ms)</th>\n<th align=\"right\">Accélération face au FP16</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>—</td>\n<td><code>analytical</code></td>\n<td align=\"right\">12.55</td>\n<td align=\"right\">45.22</td>\n<td align=\"right\"><em>(repli sans calcul neuronal)</em></td>\n</tr>\n<tr>\n<td><code>tiny</code> (2×16)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\"><strong>119.17</strong></td>\n<td align=\"right\"><strong>152.01</strong></td>\n<td align=\"right\"><strong>2.5×</strong> face au FP16 (298.0 ms)</td>\n</tr>\n<tr>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-coopmat</code></td>\n<td align=\"right\"><strong>193.66</strong></td>\n<td align=\"right\"><strong>225.20</strong></td>\n<td align=\"right\"><strong>3.9×</strong> face au FP16 (750.6 ms)</td>\n</tr>\n<tr>\n<td><code>balanced</code> (2×32)</td>\n<td><code>gpu-dp4a</code></td>\n<td align=\"right\"><strong>200.51</strong></td>\n<td align=\"right\"><strong>227.93</strong></td>\n<td align=\"right\"><strong>3.7×</strong> face au FP16 (750.6 ms)</td>\n</tr>\n</tbody></table>\n<h2 id=\"run\">Exécuter les mesures<a class=\"heading-anchor\" href=\"#/fr/performance/run\" aria-label=\"Lien vers Exécuter les mesures\">#</a></h2><p>Compiler avec Vulkan et <code>CYNKP_BUILD_BENCHMARKS=ON</code>, puis sélectionner un périphérique par indice ou nom :</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">./build/vk-release/bench/cynkp-bench <span class=\"token parameter variable\">--filter</span> RTX <span class=\"token parameter variable\">--quick</span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\">./build/vk-release/bench/cynkp-bench <span class=\"token parameter variable\">--filter</span> RTX --dump-images out/ppm --dump-only</span></code></pre></div><p>Les fichiers PPM comprennent la référence, l’entrée bruitée, les résultats analytiques et neuronaux des trois modes, et une visualisation alpha/désocclusion. Garder les mêmes scène, profil, moteur, préchauffage et matériel pour les comparaisons.</p>\n",
+      "text": "Périmètre des mesures # Les tableaux conservent les mesures du README d’origine. Elles n’ont pas été refaites pour cette mise à jour documentaire. Les temps dépendent du périphérique, du pilote et des fréquences ; la qualité porte sur la scène synthétique fournie, sans images de moteur de production. Écarts numériques # Écarts moyens des sorties CPU/GPU lors des mesures d’origine sur RTX 3090 et GPU intégré AMD : Comparaison NVIDIA RTX 3090 ( meanDiff ) GPU intégré AMD Radeon ( meanDiff ) Analytique mode 1 (Agrandissement) 2.09e-8 2.15e-8 Analytique mode 2 (Débruitage + mouvement de réflexion + A-Trous) 8.06e-8 5.60e-8 KPN neuronal gpu-fp16 (intégré sans copie) 4.82e-6 4.82e-6 KPN neuronal gpu-dp4a (INT8 intégré) 2.63e-6 2.72e-6 KPN neuronal gpu-coopmat (CyNNL CoopMat) 7.90e-6 2.93e-5 KPN neuronal gpu-coopvec (disposition optimale intégrée) 7.90e-6 (non pris en charge) Gradients de perte KPN, 1 image (écart max prédiction / gradient, mode 1 / modes 2-3) 1.19e-7 / 4.14e-6 / 2.49e-6 (non remesuré avec CyNNL 0.3) Gradients de perte KPN, 3 images avec terme temporel reprojeté (écart max gradient, mode 1 / modes 2-3) 6.00e-6 / 1.07e-6 , perte CPU/GPU identique (non remesuré) Les lignes de gradients distinguent les pertes sur une image et les pertes temporelles reprojetées. Une entrée non prise en charge ou non remesurée ne valide pas cette capacité sur le périphérique. Qualité sur séquence distincte # La mesure de qualité GPU emploie 10 images d’entraînement, 14 époques, les modèles Balanced et une RTX 3090. La validation change la graine de bruit et avance l’animation au-delà de l’entraînement. Chaque cellule donne PSNR / SSIM et, lorsqu’elle est disponible, l’erreur de désocclusion. Mode et résolution Référence brute / bilinéaire Repli analytique CyNKP neuronal (Balanced) Gain face à l’analytique Mode 1 UpscaleRaster (128→256) 25.89 dB / SSIM 0.802 / Disocc 0.0347 28.44 dB / SSIM 0.857 / Disocc 0.0417 28.89 dB / SSIM 0.896 / Disocc 0.0363 +0.45 dB , +0.039 SSIM, -13% erreur de désocclusion Mode 2 DenoiseNative (128² 1 SPP) 17.03 dB / SSIM 0.378 22.25 dB / SSIM 0.799 24.61 dB / SSIM 0.841 +2.36 dB , +0.042 SSIM Mode 3 JointDenoiseUpscale (128→256 1 SPP) 18.24 dB / SSIM 0.384 22.17 dB / SSIM 0.749 24.64 dB / SSIM 0.788 +2.48 dB , +0.039 SSIM Le gain du mode 1 sur séquence distincte est de +0.45 dB, contre +0.67 dB précédemment sur l’entraînement. Le petit essai CPU Tiny du mode 1 (entrée 32×32, 8 images, 14 époques) est à -0.35 dB face à l’analytique sur le PSNR de validation, mais à +0.14 de SSIM ; le mode 2 CPU gagne +1.8 dB. Les anciens résultats 256→512 mesurés sur l’entraînement ne sont pas repris ici. Temps sur buffers constants # Requêtes de chronométrage Vulkan sur RTX 3090, en millisecondes par image, avec entrées constantes vkCmdFillBuffer . Il ne s’agit pas du coût total d’un moteur de rendu. Mode Résolution Profil Moteur DilMV Pyr Repr KPN A-Trous Remod Total (ms) upscale 540p→1080p — analytical 0.019 0.066 0.705 0.387 — 0.078 1.254 upscale 540p→1080p tiny (2×16) gpu-coopvec 0.019 0.066 0.705 0.980 — 0.080 1.849 upscale 540p→1080p balanced (2×32) gpu-coopvec 0.019 0.067 0.703 1.341 — 0.078 2.207 upscale 540p→1080p balanced (2×32) gpu-coopmat 0.019 0.066 0.679 5.069 — 0.077 5.910 upscale 540p→1080p balanced (2×32) gpu-dp4a 0.016 0.067 0.659 3.546 — 0.079 4.367 upscale 540p→1080p balanced (2×32) gpu-fp16 0.018 0.065 0.656 7.535 — 0.080 8.355 upscale 540p→1080p ultra (3×64) gpu-coopvec 0.019 0.066 0.705 5.034 — 0.078 5.901 upscale 720p→1440p balanced (2×32) gpu-coopvec 0.028 0.116 1.414 2.069 — 0.344 3.971 upscale 1080p→4K balanced (2×32) gpu-coopvec 0.063 0.261 3.287 5.623 — 0.306 9.543 denoise 1080p — analytical 0.063 0.511 1.763 1.043 1.085 0.305 4.772 denoise 1080p tiny (2×16) gpu-coopvec 0.065 0.510 2.129 1.689 1.080 0.307 5.782 denoise 1080p balanced (2×32) gpu-coopvec 0.062 0.512 2.041 2.669 0.876 0.523 6.684 denoise 1440p balanced (2×32) gpu-coopvec 0.110 0.904 3.540 4.328 1.759 0.760 11.402 joint 540p→1080p tiny (2×16) gpu-coopvec 0.019 0.132 1.444 1.391 0.886 0.307 4.181 joint 540p→1080p balanced (2×32) gpu-coopvec 0.019 0.130 1.446 2.147 1.102 0.310 5.154 joint 720p→1440p balanced (2×32) gpu-coopvec 0.032 0.233 2.603 3.793 1.642 0.546 8.849 joint 1080p→4K balanced (2×32) gpu-coopvec 0.064 0.507 5.511 9.399 4.199 1.684 21.364 La comparaison d’origine relevait une reprojection environ 0.2 ms plus lente à sortie 1080p, environ 1.2 ms en 4K, alors que les enregistrements par pixel passaient de 112 à 128 octets. Cette corrélation n’isole pas la cause. Les fréquences introduisent quelques pourcents de variation entre exécutions. Scène synthétique animée # Images réellement transférées, caméra et obstacle mobiles, bruit à 1 SPP pour les modes path tracing et sortie 1080p. Les matrices caméra ne sont pas liées ; le mouvement spéculaire virtuel est donc inactif. Mode Résolution Profil Moteur DilMV Pyr Repr KPN A-Trous Remod Total (ms) upscale 540p→1080p — analytical 0.019 0.066 0.903 0.390 — 0.293 1.672 upscale 540p→1080p balanced (2×32) gpu-coopvec 0.021 0.068 0.940 1.335 — 0.077 2.442 denoise 1080p — analytical 0.066 0.509 1.755 1.040 1.070 0.306 4.746 denoise 1080p balanced (2×32) gpu-coopvec 0.068 0.517 2.103 2.712 1.106 0.318 6.824 joint 540p→1080p — analytical 0.020 0.129 1.814 0.767 1.087 0.306 4.122 joint 540p→1080p balanced (2×32) gpu-coopvec 0.021 0.129 1.675 2.657 1.105 0.309 5.896 Référence sur autre constructeur # AMD Radeon(TM) Graphics, GPU intégré à deux unités de calcul, 540p→1080p : Profil Moteur KPN (ms) Total (ms) Accélération face au FP16 — analytical 12.55 45.22 (repli sans calcul neuronal) tiny (2×16) gpu-dp4a 119.17 152.01 2.5× face au FP16 (298.0 ms) balanced (2×32) gpu-coopmat 193.66 225.20 3.9× face au FP16 (750.6 ms) balanced (2×32) gpu-dp4a 200.51 227.93 3.7× face au FP16 (750.6 ms) Exécuter les mesures # Compiler avec Vulkan et CYNKP_BUILD_BENCHMARKS=ON , puis sélectionner un périphérique par indice ou nom : sh Copier ./build/vk-release/bench/cynkp-bench --filter RTX --quick ./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only Les fichiers PPM comprennent la référence, l’entrée bruitée, les résultats analytiques et neuronaux des trois modes, et une visualisation alpha/désocclusion. Garder les mêmes scène, profil, moteur, préchauffage et matériel pour les comparaisons. ./build/vk-release/bench/cynkp-bench --filter RTX --quick ./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only",
+      "headings": [
+        {
+          "id": "scope",
+          "text": "Périmètre des mesures",
+          "level": 2
+        },
+        {
+          "id": "parity",
+          "text": "Écarts numériques",
+          "level": 2
+        },
+        {
+          "id": "quality",
+          "text": "Qualité sur séquence distincte",
+          "level": 2
+        },
+        {
+          "id": "constant",
+          "text": "Temps sur buffers constants",
+          "level": 2
+        },
+        {
+          "id": "moving",
+          "text": "Scène synthétique animée",
+          "level": 2
+        },
+        {
+          "id": "cross-vendor",
+          "text": "Référence sur autre constructeur",
+          "level": 2
+        },
+        {
+          "id": "run",
+          "text": "Exécuter les mesures",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2"
+      ],
+      "searchSections": [
+        {
+          "anchor": "scope",
+          "start": 24,
+          "end": 301
+        },
+        {
+          "anchor": "parity",
+          "start": 322,
+          "end": 1386
+        },
+        {
+          "anchor": "quality",
+          "start": 1420,
+          "end": 2649
+        },
+        {
+          "anchor": "constant",
+          "start": 2680,
+          "end": 4623
+        },
+        {
+          "anchor": "moving",
+          "start": 4651,
+          "end": 5399
+        },
+        {
+          "anchor": "cross-vendor",
+          "start": 5435,
+          "end": 5826
+        },
+        {
+          "anchor": "run",
+          "start": 5850,
+          "end": 6353
+        }
+      ],
+      "languages": [
+        "bash"
+      ],
+      "code": "./build/vk-release/bench/cynkp-bench --filter RTX --quick\n./build/vk-release/bench/cynkp-bench --filter RTX --dump-images out/ppm --dump-only",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "49239ccac92c"
+    },
+    {
+      "id": "training",
+      "title": "Entraînement des modèles",
+      "description": "Entraîner avec le CLI C++ ou fournir des séquences externes.",
+      "section": "CyNKP",
+      "order": 4,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"cli\">Outil CLI<a class=\"heading-anchor\" href=\"#/fr/training/cli\" aria-label=\"Lien vers Outil CLI\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">./build/cpu-release/cynkp-train <span class=\"token parameter variable\">--backend</span> cpu <span class=\"token parameter variable\">--mode</span> upscale <span class=\"token parameter variable\">--preset</span> tiny --in-res 64x64 --out-res 128x128 <span class=\"token parameter variable\">--frames</span> <span class=\"token number\">8</span> <span class=\"token parameter variable\">--epochs</span> <span class=\"token number\">14</span> <span class=\"token parameter variable\">--out</span> upscale.cynkp</span><span class=\"code-line\" id=\"L2\" data-line=\"2\">./build/vk-release/cynkp-train <span class=\"token parameter variable\">--backend</span> gpu <span class=\"token parameter variable\">--mode</span> denoise <span class=\"token parameter variable\">--preset</span> balanced --in-res 128x128 <span class=\"token parameter variable\">--frames</span> <span class=\"token number\">12</span> <span class=\"token parameter variable\">--epochs</span> <span class=\"token number\">16</span> <span class=\"token parameter variable\">--out</span> denoise.cynkp</span></code></pre></div><p>Choisir <code>--backend auto|gpu|cpu</code>, <code>--mode upscale|denoise|joint</code> et <code>--preset tiny|balanced|ultra</code>. <code>--in-res WxH</code> fixe les dimensions d’entrée. <code>--out-res WxH</code> vaut par défaut deux fois l’entrée pour les modes agrandissement/conjoint et la même résolution pour le débruitage. Le débruitage natif exige des dimensions identiques. Les autres paramètres sont <code>--frames</code>, <code>--epochs</code>, <code>--gt-spp</code>, <code>--lr</code>, <code>--device</code> et <code>--out</code> ; <code>--help</code> donne les valeurs par défaut.</p>\n<p>Le résultat est un conteneur <code>.cynkp</code>. L’outil affiche les pertes KPN initiale/finale et les PSNR, SSIM et erreurs moyennes absolues de désocclusion analytiques/neuronales sur une séquence de validation distincte. Celle-ci change la graine de bruit et utilise une partie ultérieure de l’animation, sans recouvrement.</p>\n<h2 id=\"library\">Point d’entrée de la bibliothèque<a class=\"heading-anchor\" href=\"#/fr/training/library\" aria-label=\"Lien vers Point d’entrée de la bibliothèque\">#</a></h2><p>Inclure <code>cynkp/train/trainer.hpp</code>, lier <code>cynkp::train</code> et appeler :</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\">Result<span class=\"token operator\">&lt;</span>TrainReport<span class=\"token operator\">></span> <span class=\"token function\">trainNkpModel</span><span class=\"token punctuation\">(</span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\">    <span class=\"token keyword\">const</span> TrainConfig<span class=\"token operator\">&amp;</span> cfg<span class=\"token punctuation\">,</span></span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\">    std<span class=\"token double-colon punctuation\">::</span>span<span class=\"token operator\">&lt;</span><span class=\"token keyword\">const</span> SyntheticFrame<span class=\"token operator\">></span> sequence<span class=\"token punctuation\">,</span></span><span class=\"code-line\" id=\"code-2-L4\" data-line=\"4\">    std<span class=\"token double-colon punctuation\">::</span>span<span class=\"token operator\">&lt;</span><span class=\"token keyword\">const</span> SyntheticFrame<span class=\"token operator\">></span> validation <span class=\"token operator\">=</span> <span class=\"token punctuation\">{</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>Fournir une validation de mêmes résolutions. Si elle est vide, le rapport mesure les images d’entraînement ; <code>TrainReport::heldOutValidation</code> distingue ces cas. Utiliser <code>makeValidationSceneConfig</code> pour la scène synthétique intégrée, ou construire des séquences et références externes représentatives. La scène fournie comporte une caméra et un obstacle mobiles, une sphère brillante, des damiers et des références à grand nombre d’échantillons.</p>\n<h2 id=\"gradients\">KPN différentiable<a class=\"heading-anchor\" href=\"#/fr/training/gradients\" aria-label=\"Lien vers KPN différentiable\">#</a></h2><p>Le réseau émet des logits bruts avec <code>Activation::None</code> et <code>LossType::External</code>. CyNKP dérive le filtrage softmax, le mélange temporel sigmoïde, la limitation douce et l’accentuation/filtrage large. La perte combine Charbonnier relatif HDR, Charbonnier des gradients spatiaux 2D et stabilité temporelle ; la référence précédente est reprojetée suivant le mouvement.</p>\n<p>Le CPU utilise <code>CpuNetwork::infer</code>, <code>computeKpnLossAndGrads</code> et <code>trainStepFromOutputGrad</code>. Le GPU enregistre <code>recordTrainForward</code>, les passes de prédiction/gradients KPN et <code>recordTrainBackward</code> avec Adam et EMA. Le gradient externe est multiplié par <code>lossGradScale / N</code>, pour une perte moyenne par pixel. Les pertes GPU utilisent une réduction de groupe d’ordre fixe puis une somme sur l’hôte.</p>\n<p>Inférence et entraînement partagent les règles de reconstruction par pixel. L’historique est limité à 32 ; les moments de luminance utilisent le centre bruité mélangé par alpha effectif ; A-Trous prend la variance spatiale avant quatre échantillons d’historique, puis la variance temporelle. L’entraînement évalue les prédictions brutes tandis que l’inférence ramène les valeurs négatives à zéro. Aucune pile Python, PyTorch ou CUDA n’est nécessaire.</p>\n",
+      "text": "Outil CLI # sh Copier ./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp ./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp Choisir --backend auto|gpu|cpu , --mode upscale|denoise|joint et --preset tiny|balanced|ultra . --in-res WxH fixe les dimensions d’entrée. --out-res WxH vaut par défaut deux fois l’entrée pour les modes agrandissement/conjoint et la même résolution pour le débruitage. Le débruitage natif exige des dimensions identiques. Les autres paramètres sont --frames , --epochs , --gt-spp , --lr , --device et --out ; --help donne les valeurs par défaut. Le résultat est un conteneur .cynkp . L’outil affiche les pertes KPN initiale/finale et les PSNR, SSIM et erreurs moyennes absolues de désocclusion analytiques/neuronales sur une séquence de validation distincte. Celle-ci change la graine de bruit et utilise une partie ultérieure de l’animation, sans recouvrement. Point d’entrée de la bibliothèque # Inclure cynkp/train/trainer.hpp , lier cynkp::train et appeler : cpp Copier Result < TrainReport > trainNkpModel ( const TrainConfig & cfg , std :: span < const SyntheticFrame > sequence , std :: span < const SyntheticFrame > validation = { } ) ; Fournir une validation de mêmes résolutions. Si elle est vide, le rapport mesure les images d’entraînement ; TrainReport::heldOutValidation distingue ces cas. Utiliser makeValidationSceneConfig pour la scène synthétique intégrée, ou construire des séquences et références externes représentatives. La scène fournie comporte une caméra et un obstacle mobiles, une sphère brillante, des damiers et des références à grand nombre d’échantillons. KPN différentiable # Le réseau émet des logits bruts avec Activation::None et LossType::External . CyNKP dérive le filtrage softmax, le mélange temporel sigmoïde, la limitation douce et l’accentuation/filtrage large. La perte combine Charbonnier relatif HDR, Charbonnier des gradients spatiaux 2D et stabilité temporelle ; la référence précédente est reprojetée suivant le mouvement. Le CPU utilise CpuNetwork::infer , computeKpnLossAndGrads et trainStepFromOutputGrad . Le GPU enregistre recordTrainForward , les passes de prédiction/gradients KPN et recordTrainBackward avec Adam et EMA. Le gradient externe est multiplié par lossGradScale / N , pour une perte moyenne par pixel. Les pertes GPU utilisent une réduction de groupe d’ordre fixe puis une somme sur l’hôte. Inférence et entraînement partagent les règles de reconstruction par pixel. L’historique est limité à 32 ; les moments de luminance utilisent le centre bruité mélangé par alpha effectif ; A-Trous prend la variance spatiale avant quatre échantillons d’historique, puis la variance temporelle. L’entraînement évalue les prédictions brutes tandis que l’inférence ramène les valeurs négatives à zéro. Aucune pile Python, PyTorch ou CUDA n’est nécessaire. ./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp ./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp Result<TrainReport> trainNkpModel( const TrainConfig& cfg, std::span<const SyntheticFrame> sequence, std::span<const SyntheticFrame> validation = {});",
+      "headings": [
+        {
+          "id": "cli",
+          "text": "Outil CLI",
+          "level": 2
+        },
+        {
+          "id": "library",
+          "text": "Point d’entrée de la bibliothèque",
+          "level": 2
+        },
+        {
+          "id": "gradients",
+          "text": "KPN différentiable",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-2-L4"
+      ],
+      "searchSections": [
+        {
+          "anchor": "cli",
+          "start": 12,
+          "end": 1073
+        },
+        {
+          "anchor": "library",
+          "start": 1110,
+          "end": 1798
+        },
+        {
+          "anchor": "gradients",
+          "start": 1820,
+          "end": 3020
+        }
+      ],
+      "languages": [
+        "bash",
+        "cpp"
+      ],
+      "code": "./build/cpu-release/cynkp-train --backend cpu --mode upscale --preset tiny --in-res 64x64 --out-res 128x128 --frames 8 --epochs 14 --out upscale.cynkp\n./build/vk-release/cynkp-train --backend gpu --mode denoise --preset balanced --in-res 128x128 --frames 12 --epochs 16 --out denoise.cynkp\nResult<TrainReport> trainNkpModel(\n    const TrainConfig& cfg,\n    std::span<const SyntheticFrame> sequence,\n    std::span<const SyntheticFrame> validation = {});",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "ea2887b09e68"
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Dépannage",
+      "description": "Résoudre les erreurs de dépendances, d’entrées, d’historique et de moteur.",
+      "section": "CyNKP",
+      "order": 7,
+      "parent": "overview",
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"dependency\">CyNNL introuvable<a class=\"heading-anchor\" href=\"#/fr/troubleshooting/dependency\" aria-label=\"Lien vers CyNNL introuvable\">#</a></h2><p>Faire pointer <code>CYNNL_DIR</code> vers les sources CyNNL 0.3 contenant <code>CMakeLists.txt</code>, ou choisir le paquet installé et renseigner <code>CMAKE_PREFIX_PATH</code>. Une dépendance 0.2 ne fournit pas les interfaces requises d’entraînement scindé/shaders. Reconfigurer après le changement.</p>\n<h2 id=\"shader\">Échec de compilation des shaders<a class=\"heading-anchor\" href=\"#/fr/troubleshooting/shader\" aria-label=\"Lien vers Échec de compilation des shaders\">#</a></h2><p>Lire l’erreur précise de capacité Slang. Utiliser la version attendue par CyNNL, y compris la compilation des vecteurs coopératifs. Pour une intégration CPU seule, configurer <code>CYNKP_ENABLE_VULKAN=OFF</code> supprime entièrement la compilation des shaders.</p>\n<h2 id=\"inputs\">InvalidArgument ou sortie absente<a class=\"heading-anchor\" href=\"#/fr/troubleshooting/inputs\" aria-label=\"Lien vers InvalidArgument ou sortie absente\">#</a></h2><p>Vérifier le nombre d’éléments, les résolutions, les canaux requis et la disposition du modèle. Le débruitage natif utilise des dimensions d’entrée/sortie identiques. Un moteur neuronal exige un modèle valide ; choisir <code>Backend::Analytical</code> pour commencer sans modèle. Contrôler le statut retourné au lieu de soumettre un enregistrement GPU en échec.</p>\n<h2 id=\"history\">Traînées après un changement caméra<a class=\"heading-anchor\" href=\"#/fr/troubleshooting/history\" aria-label=\"Lien vers Traînées après un changement caméra\">#</a></h2><p>Remettre l’historique à zéro aux coupures caméra et vérifier le signe du mouvement UV (<code>prevUV = curUV + motion</code>), la profondeur linéaire, l’espace des normales et les unités du jitter. Fournir des indices d’image consécutifs et préserver la durée de vie des buffers. Le mouvement virtuel spéculaire exige des matrices caméra et distances de réflexion correctes ; il est désactivé pour le ciel.</p>\n<h2 id=\"quality\">Couleurs inattendues ou lenteur<a class=\"heading-anchor\" href=\"#/fr/troubleshooting/quality\" aria-label=\"Lien vers Couleurs inattendues ou lenteur\">#</a></h2><p>Vérifier la démodulation des radiances diffuse/spéculaire et la résolution cible des albédos/émissif. Comparer au moteur analytique sur les mêmes images. Consulter <code>activeBackend()</code> et les temps par passe ; un repli sur un autre constructeur peut être bien plus lent que les vecteurs coopératifs de la référence NVIDIA. Entraîner et mesurer sur des données distinctes représentatives du moteur.</p>\n",
+      "text": "CyNNL introuvable # Faire pointer CYNNL_DIR vers les sources CyNNL 0.3 contenant CMakeLists.txt , ou choisir le paquet installé et renseigner CMAKE_PREFIX_PATH . Une dépendance 0.2 ne fournit pas les interfaces requises d’entraînement scindé/shaders. Reconfigurer après le changement. Échec de compilation des shaders # Lire l’erreur précise de capacité Slang. Utiliser la version attendue par CyNNL, y compris la compilation des vecteurs coopératifs. Pour une intégration CPU seule, configurer CYNKP_ENABLE_VULKAN=OFF supprime entièrement la compilation des shaders. InvalidArgument ou sortie absente # Vérifier le nombre d’éléments, les résolutions, les canaux requis et la disposition du modèle. Le débruitage natif utilise des dimensions d’entrée/sortie identiques. Un moteur neuronal exige un modèle valide ; choisir Backend::Analytical pour commencer sans modèle. Contrôler le statut retourné au lieu de soumettre un enregistrement GPU en échec. Traînées après un changement caméra # Remettre l’historique à zéro aux coupures caméra et vérifier le signe du mouvement UV ( prevUV = curUV + motion ), la profondeur linéaire, l’espace des normales et les unités du jitter. Fournir des indices d’image consécutifs et préserver la durée de vie des buffers. Le mouvement virtuel spéculaire exige des matrices caméra et distances de réflexion correctes ; il est désactivé pour le ciel. Couleurs inattendues ou lenteur # Vérifier la démodulation des radiances diffuse/spéculaire et la résolution cible des albédos/émissif. Comparer au moteur analytique sur les mêmes images. Consulter activeBackend() et les temps par passe ; un repli sur un autre constructeur peut être bien plus lent que les vecteurs coopératifs de la référence NVIDIA. Entraîner et mesurer sur des données distinctes représentatives du moteur.",
+      "headings": [
+        {
+          "id": "dependency",
+          "text": "CyNNL introuvable",
+          "level": 2
+        },
+        {
+          "id": "shader",
+          "text": "Échec de compilation des shaders",
+          "level": 2
+        },
+        {
+          "id": "inputs",
+          "text": "InvalidArgument ou sortie absente",
+          "level": 2
+        },
+        {
+          "id": "history",
+          "text": "Traînées après un changement caméra",
+          "level": 2
+        },
+        {
+          "id": "quality",
+          "text": "Couleurs inattendues ou lenteur",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "searchSections": [
+        {
+          "anchor": "dependency",
+          "start": 20,
+          "end": 284
+        },
+        {
+          "anchor": "shader",
+          "start": 320,
+          "end": 567
+        },
+        {
+          "anchor": "inputs",
+          "start": 604,
+          "end": 951
+        },
+        {
+          "anchor": "history",
+          "start": 990,
+          "end": 1384
+        },
+        {
+          "anchor": "quality",
+          "start": 1419,
+          "end": 1811
+        }
+      ],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "2de9f43a5039"
+    }
+  ]
+}

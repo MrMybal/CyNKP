@@ -1,0 +1,58 @@
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "cpu-release",
+      "displayName": "CPU-only Release (Headless CI)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/cpu-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CYNKP_ENABLE_VULKAN": "OFF",
+        "CYNKP_BUILD_TESTS": "ON",
+        "CYNKP_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "cpu-debug",
+      "displayName": "CPU-only Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/cpu-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CYNKP_ENABLE_VULKAN": "OFF",
+        "CYNKP_BUILD_TESTS": "ON",
+        "CYNKP_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "vk-release",
+      "displayName": "Vulkan 1.3 + Slang Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/vk-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CYNKP_ENABLE_VULKAN": "ON",
+        "CYNKP_BUILD_TESTS": "ON",
+        "CYNKP_BUILD_BENCHMARKS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "cpu-release", "configurePreset": "cpu-release" },
+    { "name": "cpu-debug", "configurePreset": "cpu-debug" },
+    { "name": "vk-release", "configurePreset": "vk-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "cpu-release",
+      "configurePreset": "cpu-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "vk-release",
+      "configurePreset": "vk-release",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}
