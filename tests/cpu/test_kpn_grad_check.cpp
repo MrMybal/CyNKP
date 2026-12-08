@@ -114,7 +114,8 @@ void runGradCheckSuite(bool useWideBlend) {
     }
     REQUIRE(maxAbsGrad < 10.0f);
 
-    const std::vector<float> before = netA.mlpMasterParams();
+    // CyNNL 0.4: parameters live in cynnl::Vector<T> (host allocator), copied explicitly.
+    const std::vector<float> before(netA.mlpMasterParams().begin(), netA.mlpMasterParams().end());
     auto stepA = netA.trainStepFromOutputGrad(features, grads, kN, 0u, cynkp::kpnTrainGradScale(hp, kN), loss);
     REQUIRE(stepA.ok());
     CHECK(stepA.value() == loss);

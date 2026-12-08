@@ -22,7 +22,6 @@
 #include <span>
 #include <string>
 
-static_assert(CYNNL_VERSION >= 300, "CyNKP requires CyNNL >= 0.3.0");
 
 namespace cynkp::vk::detail {
 

@@ -18,7 +18,7 @@ option(CYNKP_BUILD_TOOLS      "Build cynkp-train CLI tool"                  ${_c
 
 option(CYNKP_USE_INSTALLED_CYNNL "Use an installed CyNNL package (find_package) instead of CYNNL_DIR" OFF)
 set(CYNNL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../CyNNL"
-    CACHE PATH "Path to the CyNNL 0.3 source tree (used when CYNKP_USE_INSTALLED_CYNNL=OFF)")
+    CACHE PATH "Path to the CyNNL 0.4 source tree (used when CYNKP_USE_INSTALLED_CYNNL=OFF)")
 
 set(CYNKP_PUBLIC_SLANG_DIR "${PROJECT_SOURCE_DIR}/shaders/public"
     CACHE PATH "Directory containing CyNKP public Slang modules (import cynkp;)")
@@ -29,17 +29,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ---------------------------------------------------------------------------
-# Dependency on CyNNL 0.3 (zero duplication, never modifies CyNNL)
+# Dependency on CyNNL 0.4 (zero duplication, never modifies CyNNL)
 #   - default: add_subdirectory(CYNNL_DIR)
-#   - CYNKP_USE_INSTALLED_CYNNL=ON: find_package(CyNNL 0.3 CONFIG REQUIRED)
+#   - CYNKP_USE_INSTALLED_CYNNL=ON: find_package(CyNNL 0.4 CONFIG REQUIRED)
+#     (CyNNL's package uses SameMinorVersion: 0.4.x only. cynkp/core/types.hpp checks the version
+#     of an add_subdirectory tree at compile time.)
 # Both provide cynnl::core / cynnl::vk and the cynnl_add_slang_shader() helper.
 # ---------------------------------------------------------------------------
 if(NOT TARGET cynnl::core)
     if(CYNKP_USE_INSTALLED_CYNNL)
         if(CYNKP_ENABLE_VULKAN)
-            find_package(CyNNL 0.3 CONFIG REQUIRED COMPONENTS vk)
+            find_package(CyNNL 0.4 CONFIG REQUIRED COMPONENTS vk)
         else()
-            find_package(CyNNL 0.3 CONFIG REQUIRED)
+            find_package(CyNNL 0.4 CONFIG REQUIRED)
         endif()
     else()
         if(NOT EXISTS "${CYNNL_DIR}/CMakeLists.txt")

@@ -6,6 +6,7 @@
 #include "cynkp_constants.h" // shared with the Slang shaders (shaders/public)
 #include "cynnl/core/config.hpp"
 #include "cynnl/core/types.hpp"
+#include "cynnl/version.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,6 +15,8 @@
 #include <span>
 #include <string>
 #include <vector>
+
+static_assert(CYNNL_VERSION_MAJOR == 0 && CYNNL_VERSION_MINOR == 4, "CyNKP requires CyNNL 0.4.x");
 
 namespace cynkp {
 

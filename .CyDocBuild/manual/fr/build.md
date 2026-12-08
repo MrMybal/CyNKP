@@ -5,12 +5,12 @@ description: Compiler le cœur CPU ou activer Vulkan et Slang.
 section: CyNKP
 order: 1
 parent: overview
-sourceRevision: 1
+sourceRevision: 2
 ---
 
 ## Prérequis {#requirements}
 
-Utiliser un compilateur C++20, CMake 3.23+ et Ninja. Placer CyNNL 0.3 et CyNKP dans des dossiers voisins. La branche GitHub `main` de CyNNL fournit actuellement la 0.2, incompatible avec cet instantané. Utiliser le checkout local 0.3 à la révision `48208809c274b5b555663325e891bd58ecf72580` jusqu’à sa publication. Sous Windows, employer un environnement développeur Visual Studio. Des configurations CI Windows et Linux sont incluses ; toute autre cible doit être validée par le projet intégrateur.
+Utiliser un compilateur C++20, CMake 3.23+ et Ninja. Placer CyNNL 0.4 et CyNKP dans des dossiers voisins. Cet instantané exige CyNNL 0.4.x et a été validé avec le checkout local 0.4 à la révision `4b3812b8ad0faa3276dbea9f70422735d066866f` ; CyNNL 0.3 et antérieur sont refusés. Sous Windows, employer un environnement développeur Visual Studio. Des configurations CI Windows et Linux sont incluses ; toute autre cible doit être validée par le projet intégrateur.
 
 ```sh
 git clone https://github.com/MrMybal/CyNKP.git
@@ -44,7 +44,7 @@ add_subdirectory(external/CyNKP)
 target_link_libraries(my_engine PRIVATE cynkp::core)
 ```
 
-Renseigner `CYNNL_DIR` avec les sources CyNNL, ou activer `CYNKP_USE_INSTALLED_CYNNL=ON` avec `CMAKE_PREFIX_PATH` vers un paquet CyNNL 0.3 installé. Les cibles publiques sont `cynkp::core`, `cynkp::vk` pour le GPU et `cynkp::train`. La cible Vulkan existe seulement lorsque Vulkan est activé.
+Renseigner `CYNNL_DIR` avec les sources CyNNL, ou activer `CYNKP_USE_INSTALLED_CYNNL=ON` avec `CMAKE_PREFIX_PATH` vers un paquet CyNNL 0.4 installé. Les cibles publiques sont `cynkp::core`, `cynkp::vk` pour le GPU et `cynkp::train`. La cible Vulkan existe seulement lorsque Vulkan est activé.
 
 | Option | Rôle |
 | --- | --- |

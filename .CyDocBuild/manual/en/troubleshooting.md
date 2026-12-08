@@ -5,12 +5,12 @@ description: Resolve dependency, input, history and backend errors.
 section: CyNKP
 order: 7
 parent: overview
-revision: 1
+revision: 2
 ---
 
 ## CyNNL not found {#dependency}
 
-Point `CYNNL_DIR` at a CyNNL 0.3 source tree containing `CMakeLists.txt`, or select the installed-package mode and set `CMAKE_PREFIX_PATH`. A 0.2 dependency does not provide the required split-training/shader interfaces. Reconfigure after changing the dependency.
+Point `CYNNL_DIR` at a CyNNL 0.4 source tree containing `CMakeLists.txt`, or select the installed-package mode and set `CMAKE_PREFIX_PATH`. An older dependency is refused: CyNNL 0.2 lacks the split-training/shader interfaces, and 0.3 fails the 0.4 version check (`find_package` uses same-minor compatibility; `cynkp/core/types.hpp` checks an `add_subdirectory` tree). Reconfigure after changing the dependency.
 
 ## Shader compilation fails {#shader}
 

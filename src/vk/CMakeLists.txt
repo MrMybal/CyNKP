@@ -6,8 +6,8 @@
 # and tracks every imported module through slangc -depfile, so no hand-written DEPENDS list.
 # ---------------------------------------------------------------------------
 if(NOT COMMAND cynnl_add_slang_shader)
-    message(FATAL_ERROR "CyNKP: cynnl_add_slang_shader() is not available. CyNKP requires CyNNL >= 0.3 "
-                        "(add_subdirectory or find_package(CyNNL 0.3)).")
+    message(FATAL_ERROR "CyNKP: cynnl_add_slang_shader() is not available. CyNKP requires CyNNL 0.4 "
+                        "(add_subdirectory or find_package(CyNNL 0.4)).")
 endif()
 
 set(CYNKP_SHADER_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated_shaders")

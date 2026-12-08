@@ -20,7 +20,7 @@ A C++20 library for rendering-engine developers who need neural path-tracing den
 
 > **Source distribution · 0.1.0**
 >
-> Build from source with CyNNL 0.3. See the [version notes and limitations](VERSION.md) and [issue tracker](https://github.com/MrMybal/CyNKP/issues). No prebuilt binaries or pretrained model downloads accompany this source publication.
+> Build from source with CyNNL 0.4. See the [version notes and limitations](VERSION.md) and [issue tracker](https://github.com/MrMybal/CyNKP/issues). No prebuilt binaries or pretrained model downloads accompany this source publication.
 
 ## How it works
 
@@ -38,7 +38,7 @@ The spatial softmax weights are nonnegative and sum to one. That property alone 
 
 - **Three model presets:** Tiny (2×16), Balanced (2×32), Ultra (3×64), with 32 input features and 12 output logits.
 - **CPU and GPU:** `cynkp::core`, `cynkp::vk` and `cynkp::train`; analytical, CPU neural and hardware-dependent Vulkan neural backends.
-- **C++ training:** exact KPN output gradients through CyNNL 0.3 split training; a synthetic animated scene and separate validation sequence.
+- **C++ training:** exact KPN output gradients through CyNNL 0.4 split training; a synthetic animated scene and separate validation sequence.
 - **Engine integration:** borrowed CPU views and Vulkan `BufferSlice` inputs, host-owned device/queue, explicit history reset and frame synchronization.
 - **Model files:** versioned `.cynkp` bundles with aligned sections, CRC32 checks and defensive validation.
 - **Benchmarks:** per-pass GPU timestamps and PPM export. See the manual for the original hardware-specific [performance measurements](Documentation/Documentation.html#/en/performance).
@@ -75,7 +75,7 @@ cmake --build build/vk-release --parallel
 ctest --test-dir build/vk-release --output-on-failure
 ```
 
-An installed CyNNL 0.3 package can be selected with `-DCYNKP_USE_INSTALLED_CYNNL=ON` and the appropriate `CMAKE_PREFIX_PATH`. Tests, benchmarks and the CLI are controlled by `CYNKP_BUILD_TESTS`, `CYNKP_BUILD_BENCHMARKS` and `CYNKP_BUILD_TOOLS`.
+An installed CyNNL 0.4 package can be selected with `-DCYNKP_USE_INSTALLED_CYNNL=ON` and the appropriate `CMAKE_PREFIX_PATH`. Tests, benchmarks and the CLI are controlled by `CYNKP_BUILD_TESTS`, `CYNKP_BUILD_BENCHMARKS` and `CYNKP_BUILD_TOOLS`.
 
 </details>
 
@@ -105,7 +105,7 @@ CyNKP uses the [MIT license](LICENSE). Existing copyright and third-party notice
 
 | Library · source | License · terms | Use / scope |
 | --- | --- | --- |
-| [CyNNL 0.3](https://github.com/MrMybal/CyNNL) | [MIT](https://github.com/MrMybal/CyNNL/blob/main/LICENSE) | Required CPU core; optional Vulkan runtime and shader/training helpers. |
+| [CyNNL 0.4](https://github.com/MrMybal/CyNNL) | [MIT](https://github.com/MrMybal/CyNNL/blob/main/LICENSE) | Required CPU core; optional Vulkan runtime and shader/training helpers. |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) | [Apache-2.0 or MIT](https://github.com/KhronosGroup/Vulkan-Headers/blob/main/LICENSE.md) | Vulkan headers supplied through CyNNL. |
 | [volk](https://github.com/zeux/volk) | [MIT](https://github.com/zeux/volk/blob/master/LICENSE.md) | Optional Vulkan loader supplied through CyNNL. |
 | [Slang](https://github.com/shader-slang/slang) | [Apache-2.0 with LLVM exception and component notices](https://github.com/shader-slang/slang/blob/master/LICENSE) | Build-time compiler for the optional GPU path; respect the compiler distribution's notices. |

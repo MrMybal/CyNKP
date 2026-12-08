@@ -4,12 +4,12 @@ title: CyNKP
 description: Choose a reconstruction mode and integrate CyNKP into a renderer.
 section: CyNKP
 order: 0
-revision: 1
+revision: 2
 ---
 
 ## Start here {#getting-started}
 
-CyNKP 0.1.0 is a C++20 reconstruction library built on CyNNL 0.3. It combines temporal reprojection with predicted filter controls for raster upscaling, path-tracing denoising and their joint execution. It provides a CPU reference, optional Vulkan 1.3 compute sessions and a C++ training tool.
+CyNKP 0.1.0 is a C++20 reconstruction library built on CyNNL 0.4. It combines temporal reprojection with predicted filter controls for raster upscaling, path-tracing denoising and their joint execution. It provides a CPU reference, optional Vulkan 1.3 compute sessions and a C++ training tool.
 
 1. [Build the CPU configuration](doc:build#cpu) to work without a GPU dependency.
 2. [Choose a mode](doc:modes#choose-mode) that matches the renderer's input buffers.

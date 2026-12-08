@@ -20,7 +20,7 @@ Bibliothèque C++20 destinée aux développeurs de moteurs de rendu pour le déb
 
 > **Distribution des sources · 0.1.0**
 >
-> Compiler avec CyNNL 0.3. Consulter les [notes de version et limites](VERSION.fr.md) et le [suivi des problèmes](https://github.com/MrMybal/CyNKP/issues). Cette publication des sources ne fournit ni binaire précompilé ni téléchargement de modèle préentraîné.
+> Compiler avec CyNNL 0.4. Consulter les [notes de version et limites](VERSION.fr.md) et le [suivi des problèmes](https://github.com/MrMybal/CyNKP/issues). Cette publication des sources ne fournit ni binaire précompilé ni téléchargement de modèle préentraîné.
 
 ## Fonctionnement
 
@@ -38,7 +38,7 @@ Les poids spatiaux softmax sont positifs ou nuls et leur somme vaut un. Cette pr
 
 - **Trois profils :** Tiny (2×16), Balanced (2×32), Ultra (3×64), avec 32 caractéristiques d’entrée et 12 logits de sortie.
 - **CPU et GPU :** `cynkp::core`, `cynkp::vk` et `cynkp::train` ; moteurs analytique, neuronal CPU et neuronaux Vulkan selon le matériel.
-- **Entraînement C++ :** gradients exacts des sorties KPN transmis à l’entraînement scindé CyNNL 0.3 ; scène synthétique animée et séquence de validation distincte.
+- **Entraînement C++ :** gradients exacts des sorties KPN transmis à l’entraînement scindé CyNNL 0.4 ; scène synthétique animée et séquence de validation distincte.
 - **Intégration moteur :** vues CPU empruntées, entrées Vulkan `BufferSlice`, périphérique/file appartenant à l’hôte, remise à zéro de l’historique et synchronisation explicites.
 - **Fichiers de modèles :** conteneurs `.cynkp` versionnés, sections alignées, contrôles CRC32 et validation défensive.
 - **Mesures :** chronométrage GPU par passe et export PPM. Les [mesures de performance](Documentation/Documentation.html#/fr/performance) du manuel conservent les résultats propres au matériel d’origine.
@@ -75,7 +75,7 @@ cmake --build build/vk-release --parallel
 ctest --test-dir build/vk-release --output-on-failure
 ```
 
-Pour un paquet CyNNL 0.3 déjà installé, choisir `-DCYNKP_USE_INSTALLED_CYNNL=ON` et renseigner `CMAKE_PREFIX_PATH`. Les options `CYNKP_BUILD_TESTS`, `CYNKP_BUILD_BENCHMARKS` et `CYNKP_BUILD_TOOLS` contrôlent les tests, les mesures et l’outil CLI.
+Pour un paquet CyNNL 0.4 déjà installé, choisir `-DCYNKP_USE_INSTALLED_CYNNL=ON` et renseigner `CMAKE_PREFIX_PATH`. Les options `CYNKP_BUILD_TESTS`, `CYNKP_BUILD_BENCHMARKS` et `CYNKP_BUILD_TOOLS` contrôlent les tests, les mesures et l’outil CLI.
 
 </details>
 
@@ -105,7 +105,7 @@ CyNKP utilise la [licence MIT](LICENSE). Les copyrights et notices des composant
 
 | Bibliothèque · source | Licence · conditions | Utilisation / périmètre |
 | --- | --- | --- |
-| [CyNNL 0.3](https://github.com/MrMybal/CyNNL) | [MIT](https://github.com/MrMybal/CyNNL/blob/main/LICENSE) | Cœur CPU requis ; moteur Vulkan et outils de shaders/entraînement optionnels. |
+| [CyNNL 0.4](https://github.com/MrMybal/CyNNL) | [MIT](https://github.com/MrMybal/CyNNL/blob/main/LICENSE) | Cœur CPU requis ; moteur Vulkan et outils de shaders/entraînement optionnels. |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) | [Apache-2.0 ou MIT](https://github.com/KhronosGroup/Vulkan-Headers/blob/main/LICENSE.md) | En-têtes Vulkan fournis par CyNNL. |
 | [volk](https://github.com/zeux/volk) | [MIT](https://github.com/zeux/volk/blob/master/LICENSE.md) | Chargeur Vulkan optionnel fourni par CyNNL. |
 | [Slang](https://github.com/shader-slang/slang) | [Apache-2.0 avec exception LLVM et notices des composants](https://github.com/shader-slang/slang/blob/master/LICENSE) | Compilation des shaders GPU ; conserver les notices de la distribution du compilateur. |

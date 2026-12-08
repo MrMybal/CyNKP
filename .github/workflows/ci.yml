@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cynnl_ref:
-        description: Published CyNNL 0.3+ branch, tag or commit
+        description: Published CyNNL 0.4 branch, tag or commit
         required: true
         type: string
 
@@ -25,7 +25,7 @@ jobs:
         with:
           path: CyNKP
 
-      - name: Checkout CyNNL v0.3 sibling
+      - name: Checkout CyNNL v0.4 sibling
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/CyNNL
@@ -68,7 +68,7 @@ jobs:
         with:
           path: CyNKP
 
-      - name: Checkout CyNNL v0.3 sibling
+      - name: Checkout CyNNL v0.4 sibling
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/CyNNL

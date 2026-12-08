@@ -5,12 +5,12 @@ description: Résoudre les erreurs de dépendances, d’entrées, d’historique
 section: CyNKP
 order: 7
 parent: overview
-sourceRevision: 1
+sourceRevision: 2
 ---
 
 ## CyNNL introuvable {#dependency}
 
-Faire pointer `CYNNL_DIR` vers les sources CyNNL 0.3 contenant `CMakeLists.txt`, ou choisir le paquet installé et renseigner `CMAKE_PREFIX_PATH`. Une dépendance 0.2 ne fournit pas les interfaces requises d’entraînement scindé/shaders. Reconfigurer après le changement.
+Faire pointer `CYNNL_DIR` vers les sources CyNNL 0.4 contenant `CMakeLists.txt`, ou choisir le paquet installé et renseigner `CMAKE_PREFIX_PATH`. Une dépendance plus ancienne est refusée : CyNNL 0.2 n’a pas les interfaces d’entraînement scindé/shaders, et la 0.3 échoue au contrôle de version 0.4 (`find_package` exige la même version mineure ; `cynkp/core/types.hpp` contrôle une arborescence `add_subdirectory`). Reconfigurer après le changement.
 
 ## Échec de compilation des shaders {#shader}
 
